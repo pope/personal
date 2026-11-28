@@ -28,16 +28,16 @@
 }:
 
 let
-  version = "0.8.1";
+  version = "0.9.0";
 
   sources = {
     x86_64-linux = {
       asset = "fterm-linux-x64.tar.gz";
-      hash = "sha256-/9qUoHLldt2NdKIbz/tsXzLP0wn/TydraYTmZ895HgQ=";
+      hash = "sha256-549efpgcQbQsR6Oe+GT8tCyG4S5riN6C00c3bIIol+g=";
     };
     aarch64-darwin = {
       asset = "fterm-macos-arm64.tar.gz";
-      hash = "sha256-mshPqJjndHo4FOvH0vZ9ydXp0dpXHcVGXU/ZEmzEY5M=";
+      hash = "sha256-fCiKEnHywynOLl20er+8ubifJk0jcaUDEunD8Wmn+dA=";
     };
   };
 
