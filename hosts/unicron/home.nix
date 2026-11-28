@@ -51,6 +51,7 @@
   };
 
   my.home = {
+    antigravity.enable = true;
     anyrun.enable = false;
     browsers = {
       chromium.enable = true;

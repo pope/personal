@@ -33,6 +33,7 @@
   };
 
   my.home = {
+    antigravity.enable = true;
     browsers = {
       chromium.enable = true;
       firefox.enable = true;

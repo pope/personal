@@ -35,6 +35,7 @@
   };
 
   my.home = {
+    antigravity.enable = true;
     anyrun.enable = false;
     browsers = {
       librewolf.enable = true;

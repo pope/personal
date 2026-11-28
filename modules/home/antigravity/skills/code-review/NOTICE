@@ -1,0 +1,9 @@
+Skill: code-review
+Copyright (c) Google / gspencergoog/skills contributors
+
+Adapted from https://github.com/gspencergoog/skills (skills/code-review),
+licensed under the Apache License, Version 2.0 (see ./LICENSE).
+
+Modified for NixOS / jailed Antigravity workflows (removed Flutter/Dart and
+author-specific tooling assumptions such as packrat, a2ui-pane/genui, and
+upstream unit test suites).

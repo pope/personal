@@ -26,6 +26,17 @@
         treefmt-nix.follows = "treefmt-nix";
       };
     };
+    antigravity-nix = {
+      url = "github:jacopone/antigravity-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    jailed-antigravity = {
+      url = "git+https://p0.pe/my-git-repos/jailed-antigravity.git";
+      inputs = {
+        antigravity-nix.follows = "antigravity-nix";
+        nixpkgs.follows = "nixpkgs";
+      };
+    };
     ghostty = {
       url = "github:ghostty-org/ghostty";
       inputs = {
