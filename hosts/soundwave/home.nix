@@ -10,7 +10,6 @@
     packages = with pkgs; [
       discord
       godot_4
-      nvtopPackages.nvidia
       zathura
     ];
 

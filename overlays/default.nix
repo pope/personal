@@ -200,17 +200,13 @@
             ];
         });
 
-    scx = prev.scx // {
-      rustscheds =
-        if prev.stdenv.hostPlatform.isx86_64 then
-          prev.scx.rustscheds.overrideAttrs (oldAttrs: {
-            env = oldAttrs.env // {
-              RUSTFLAGS = "${oldAttrs.env.RUSTFLAGS} -C target-cpu=x86-64-v3";
-            };
-          })
-        else
-          prev.scx.rustscheds;
-      full = prev.scx.full.override { inherit (final) scx; };
-    };
+    # TODO(pope): Remove once ndi hash update lands in nixpkgs/nixos-unstable
+    # (upstream updated Install_NDI_SDK_v6_Linux.tar.gz in place).
+    ndi = prev.ndi.overrideAttrs (oldAttrs: {
+      src = final.fetchurl {
+        inherit (oldAttrs.src) urls;
+        hash = "sha256-GwZsygdtPotJpfHcf793BllnJWgH48teo4fFdBdurOY=";
+      };
+    });
   }
 )

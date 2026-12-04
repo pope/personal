@@ -12,7 +12,6 @@
       bottles
       discord
       godot_4
-      nvtopPackages.amd
       hatsune-miku-cursor
     ];
 

@@ -13,7 +13,6 @@
       discord
       godot_4
       handbrake
-      nvtopPackages.amd
       zathura
     ];
 

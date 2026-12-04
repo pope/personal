@@ -58,6 +58,7 @@ in
 
       systemPackages = with pkgs; [
         gparted
+        nvtop
       ];
     };
 

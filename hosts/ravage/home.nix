@@ -12,7 +12,6 @@
       discord
       godot_4
       intel-gpu-tools
-      nvtopPackages.intel
     ];
 
     stateVersion = "23.05";
