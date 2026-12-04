@@ -186,6 +186,21 @@
     };
   }
   // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
+    # TODO(pope): Remove once NixOS/nixpkgs#587050 is fixed in nixpkgs/nixos-unstable
+    # (Discord 1.0.171 removed the legacy moduleUpdater and requires disableUpdater +
+    # localModulesRoot in build_info.json to find Nix-staged modules).
+    discord = prev.discord.override {
+      unwrappedDiscord = prev.discord.passthru.unwrappedDiscord.overrideAttrs (oldAttrs: {
+        nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ final.jq ];
+        postInstall = (oldAttrs.postInstall or "") + ''
+          jq --arg root "$out/opt/Discord/modules" \
+            '. + { disableUpdater: true, localModulesRoot: $root }' \
+            "$out/opt/Discord/resources/build_info.json" > "$out/opt/Discord/resources/build_info.json.tmp"
+          mv "$out/opt/Discord/resources/build_info.json.tmp" "$out/opt/Discord/resources/build_info.json"
+        '';
+      });
+    };
+
     gamescope = withCpuTuning prev.gamescope;
 
     ghostty =
