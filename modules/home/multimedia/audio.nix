@@ -26,6 +26,7 @@ in
         bitwig-connect-control-panel
         chow-tape-model
         distrho-ports
+        (withCpuTuning gearmulator)
         lsp-plugins
         qpwgraph
         reaper
