@@ -82,7 +82,6 @@
   in
   packages
   // (self.inputs.peng.overlays.default final prev)
-  // (self.inputs.imv-tui.overlays.default final prev)
   // {
     inherit stable withCpuTuning withEmacsCpuTuning;
 

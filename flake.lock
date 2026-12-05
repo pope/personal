@@ -233,29 +233,6 @@
         "type": "github"
       }
     },
-    "imv-tui": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795483043,
-        "narHash": "sha256-M3tjUk0ELk3GsT99bCAHXIRzZU31iPaF7koOXtyHz7k=",
-        "owner": "pope",
-        "repo": "imv-tui",
-        "rev": "8158f99e2c3ad6eb66363e96a977c79b319ddce8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "pope",
-        "repo": "imv-tui",
-        "type": "github"
-      }
-    },
     "jail-nix": {
       "locked": {
         "lastModified": 1788928033,
@@ -573,11 +550,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796105205,
-        "narHash": "sha256-SZVmhGR/U9NCu4Ac5Wr9v+CvZ+xXbEyE++dL7LHVJ/A=",
+        "lastModified": 1796508107,
+        "narHash": "sha256-bRZqRv6jgKoYYfPPgdhbuwbo/Zkwvw6KE/+hCsaZ7g4=",
         "owner": "pope",
         "repo": "peng",
-        "rev": "9ece33b8a2e0ca18f5e9988eed8abd95abc96903",
+        "rev": "6dcb130504982215732e719d818afce46ae0fab6",
         "type": "github"
       },
       "original": {
@@ -591,7 +568,6 @@
         "antigravity-nix": "antigravity-nix",
         "ghostty": "ghostty",
         "home-manager": "home-manager",
-        "imv-tui": "imv-tui",
         "jailed-antigravity": "jailed-antigravity",
         "mac-app-util": "mac-app-util",
         "musnix": "musnix",

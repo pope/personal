@@ -44,13 +44,6 @@
         nixpkgs.follows = "nixpkgs";
       };
     };
-    imv-tui = {
-      url = "github:pope/imv-tui";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        treefmt-nix.follows = "treefmt-nix";
-      };
-    };
     peng = {
       url = "github:pope/peng";
       inputs = {
