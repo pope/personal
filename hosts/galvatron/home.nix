@@ -12,6 +12,8 @@
       dank-mono
       go-font
       ia-writer
+      (ioskeley-mono.override { hinted = false; }).standard
+      (ioskeley-mono.override { hinted = false; }).term
       iosevka-bin
       jetbrains-mono
       lucida-grande

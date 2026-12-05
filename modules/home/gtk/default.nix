@@ -2,11 +2,26 @@
   pkgs,
   config,
   lib,
+  osConfig ? null,
   ...
 }:
 
 let
   cfg = config.my.home.gtk;
+  fontResolution =
+    if osConfig != null && osConfig.my.nixos.fonts.enable then
+      osConfig.my.nixos.fonts.resolution
+    else
+      "default";
+  xftHinting = if fontResolution == "high" then 0 else 1;
+  xftHintStyle =
+    if fontResolution == "high" then
+      "hintnone"
+    else if fontResolution == "low" then
+      "hintfull"
+    else
+      "hintslight";
+  xftRgba = if fontResolution == "high" then "none" else "rgb";
 in
 {
   imports = [
@@ -62,9 +77,9 @@ in
         configLocation = "${config.xdg.configHome}/gtk-2.0/gtkrc";
         extraConfig = ''
           gtk-xft-antialias=1
-          gtk-xft-hinting=1
-          gtk-xft-hintstyle="hintslight"
-          gtk-xft-rgba="rgb"
+          gtk-xft-hinting=${toString xftHinting}
+          gtk-xft-hintstyle="${xftHintStyle}"
+          gtk-xft-rgba="${xftRgba}"
         '';
         # Add a force here since using Plasma de-symlink-ifies this.
         # See https://github.com/nix-community/home-manager/pull/7073
@@ -73,9 +88,9 @@ in
 
       gtk3.extraConfig = {
         gtk-xft-antialias = 1;
-        gtk-xft-hinting = 1;
-        gtk-xft-hintstyle = "hintslight";
-        gtk-xft-rgba = "rgb";
+        gtk-xft-hinting = xftHinting;
+        gtk-xft-hintstyle = xftHintStyle;
+        gtk-xft-rgba = xftRgba;
 
         gtk-application-prefer-dark-theme = if cfg.darkTheme then 1 else 0;
       };

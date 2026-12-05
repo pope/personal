@@ -36,6 +36,7 @@ in
       packages =
         with pkgs;
         let
+          ioskeley-mono-pkg = ioskeley-mono.override { hinted = cfg.resolution != "high"; };
           maple-mono-font = if cfg.resolution == "high" then maple-mono.NF-unhinted else maple-mono.NF;
 
           custom-fonts = [
@@ -58,6 +59,8 @@ in
           ia-writer
           ibm-plex
           inter
+          ioskeley-mono-pkg.standard
+          ioskeley-mono-pkg.term
           iosevka-bin
           (iosevka-bin.override { variant = "Aile"; })
           (iosevka-bin.override { variant = "Etoile"; })
@@ -108,7 +111,7 @@ in
           style = if cfg.resolution == "low" then "full" else "slight";
         };
         subpixel = {
-          rgba = "rgb";
+          rgba = if cfg.resolution == "high" then "none" else "rgb";
           lcdfilter = "default";
         };
       };
