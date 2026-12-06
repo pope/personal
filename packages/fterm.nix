@@ -3,7 +3,6 @@
   at-spi2-atk,
   autoPatchelfHook,
   cairo,
-  copyDesktopItems,
   curl,
   fetchurl,
   fontconfig,
@@ -18,7 +17,6 @@
   libepoxy,
   libglvnd,
   libvorbis,
-  makeDesktopItem,
   makeWrapper,
   nix,
   pango,
@@ -28,16 +26,16 @@
 }:
 
 let
-  version = "0.10.5";
+  version = "0.11.0";
 
   sources = {
     x86_64-linux = {
       asset = "fterm-linux-x64.tar.gz";
-      hash = "sha256-RYwSHueN212GG8GwcBqtZ/6OOStkvJ1U7jMUQhXn048=";
+      hash = "sha256-QSwiGVN3j/YXjF2AJBK9PohPYX/XrtJzTRQBcH20Y0I=";
     };
     aarch64-darwin = {
       asset = "fterm-macos-arm64.tar.gz";
-      hash = "sha256-mt7L6lV1vRxRCBSBR/N/PuJDa3xAkcueesXjY2JS+TU=";
+      hash = "sha256-KOlpDEJ4gb2HnQDkkRZ7/S9TLnK/P2wB6bc6JygmEBw=";
     };
   };
 
@@ -76,7 +74,6 @@ stdenv.mkDerivation (finalAttrs: {
     ]
     ++ lib.optionals stdenv.hostPlatform.isLinux [
       autoPatchelfHook
-      copyDesktopItems
     ];
 
   buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
@@ -141,8 +138,10 @@ stdenv.mkDerivation (finalAttrs: {
         # avoids leaking GTK/GLib wrapper env vars into child shells.
         ln -s "$out/libexec/fterm/fterm" "$out/bin/fterm"
 
-        install -Dm644 data/flutter_assets/web/favicon.svg \
-          "$out/share/icons/hicolor/scalable/apps/fterm.svg"
+        # Install upstream .desktop entry and hicolor icons into $out/share and
+        # drop the standalone install helper from libexec.
+        mv "$out/libexec/fterm/share" "$out/share"
+        rm -f "$out/libexec/fterm/install-desktop.sh"
 
         runHook postInstall
       '';
@@ -150,29 +149,6 @@ stdenv.mkDerivation (finalAttrs: {
   preFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
     addAutoPatchelfSearchPath "$out/libexec/fterm/lib"
   '';
-
-  desktopItems = lib.optionals stdenv.hostPlatform.isLinux [
-    (makeDesktopItem {
-      name = "fterm";
-      desktopName = "fterm";
-      genericName = "Terminal Multiplexer";
-      comment = "Flutter native desktop terminal multiplexer for termui";
-      exec = finalAttrs.meta.mainProgram;
-      icon = "fterm";
-      startupWMClass = "org.mcdole.fterm";
-      terminal = false;
-      categories = [
-        "System"
-        "TerminalEmulator"
-      ];
-      keywords = [
-        "terminal"
-        "multiplexer"
-        "pty"
-        "termui"
-      ];
-    })
-  ];
 
   passthru.updateScript = lib.getExe (writeShellApplication {
     name = "update-fterm";
