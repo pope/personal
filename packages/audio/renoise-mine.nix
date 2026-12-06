@@ -1,5 +1,6 @@
 {
   fetchurl,
+  pipewire,
   renoise,
   stdenv,
 }:
@@ -20,9 +21,12 @@ let
         hash = "sha256-ylykdTTW65+SCExuLBhT0gW0BfgqEuhaz3c+krWzbwc=";
       };
 in
-# TODO(pope): Consider wrapping with pw-jack (or pipewire.jack) if JACK is preferred over ALSA.
+# Use PipeWire's JACK library directly instead of libjack2 so Renoise connects
+# to PipeWire JACK natively (equivalent to running under pw-jack) from both CLI
+# and the .desktop launcher without polluting LD_LIBRARY_PATH.
 (renoise.override {
   inherit releasePath;
+  libjack2 = pipewire.jack;
 }).overrideAttrs
   (oldAttrs: {
     passthru = removeAttrs (oldAttrs.passthru or { }) [ "updateScript" ];
