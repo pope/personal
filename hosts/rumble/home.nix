@@ -11,6 +11,7 @@
       amdgpu_top
       bottles
       discord
+      fterm
       godot_4
       hatsune-miku-cursor
     ];
