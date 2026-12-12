@@ -91,6 +91,7 @@ in
           clipetty
           consult
           corfu
+          dart-mode
           diff-hl
           direnv
           doom-modeline
