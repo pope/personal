@@ -33,8 +33,12 @@ in
     hardware.bluetooth = {
       enable = true;
       settings = {
-        # Enables BlueZ experimental features like battery reporting.
-        General.Experimental = true;
+        General = {
+          # Enables BlueZ experimental features like battery reporting.
+          Experimental = true;
+          # Enables kernel ISO sockets required by BAP (Bluetooth LE Audio).
+          KernelExperimental = "6fbaf188-05e0-496a-9885-d6ddfdb4e03e";
+        };
       };
     };
   };
