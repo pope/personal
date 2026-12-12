@@ -46,23 +46,17 @@
 */
 
 {
-  lib,
   stdenv,
   fetchFromGitHub,
   darktable,
   onnxruntime,
   makeDesktopItem,
-  writeShellApplication,
-  curl,
-  jq,
-  gnused,
-  git,
-  nix-prefetch-github,
+  nix-update-script,
   withAi ? true,
 }:
 
 let
-  version = "0-unstable-2026-12-11";
+  version = "nightly-unstable-2026-12-11";
   rev = "022da78a5ed243612b86b479eef170100408d9a1";
   hash = "sha256-0/zwstGOyhaDnUbPTczwPUCrKeUw71jFEevPdLtqZJY=";
 
@@ -106,45 +100,6 @@ let
       "image/jpeg"
     ];
   };
-
-  updateScript = lib.getExe (writeShellApplication {
-    name = "update-darktable-nightly";
-    runtimeInputs = [
-      curl
-      jq
-      gnused
-      git
-      nix-prefetch-github
-    ];
-    text = ''
-      REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-      TARGET_FILE="$REPO_ROOT/packages/photography/darktable-nightly.nix"
-
-      echo "Checking latest commit for darktable master..."
-      latest_commit_info=$(curl -s https://api.github.com/repos/darktable-org/darktable/commits/master)
-      latest_rev=$(echo "$latest_commit_info" | jq -r .sha)
-      latest_date=$(echo "$latest_commit_info" | jq -r .commit.committer.date | cut -d'T' -f1)
-      latest_version="0-unstable-$latest_date"
-
-      if [ "$latest_rev" = "null" ] || [ -z "$latest_rev" ]; then
-        echo "Failed to fetch latest commit information from GitHub." >&2
-        exit 1
-      fi
-
-      if [ "$latest_rev" != "${rev}" ]; then
-        echo "New commit found: $latest_rev ($latest_version). Prefetching submodules..."
-        new_hash=$(nix-prefetch-github darktable-org darktable --rev "$latest_rev" --fetch-submodules | jq -r .hash)
-
-        echo "Updating $TARGET_FILE..."
-        sed -i "s/version = \"[^\"]*\";/version = \"$latest_version\";/" "$TARGET_FILE"
-        sed -i "s/rev = \"[^\"]*\";/rev = \"$latest_rev\";/" "$TARGET_FILE"
-        sed -i "s|hash = \"[^\"]*\";|hash = \"$new_hash\";|" "$TARGET_FILE"
-        echo "Updated darktable-nightly to $latest_version ($latest_rev)"
-      else
-        echo "darktable-nightly is already up to date ($latest_rev)."
-      fi
-    '';
-  });
 
 in
 stdenv.mkDerivation {
@@ -192,7 +147,11 @@ stdenv.mkDerivation {
   '';
 
   passthru = {
-    inherit darktable-unwrapped updateScript;
+    inherit darktable-unwrapped;
+    updateScript = nix-update-script {
+      attrPath = "darktable-nightly.darktable-unwrapped";
+      extraArgs = [ "--version=branch" ];
+    };
   };
 
   meta = darktable-unwrapped.meta // {
