@@ -7,11 +7,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "valhalla-supermassive";
-  version = "5_0_0";
+  version = "6_0_1";
 
   src = fetchurl {
     url = "https://valhallaproduction.s3.us-west-2.amazonaws.com/supermassive/ValhallaSupermassiveWin_V${version}.zip";
-    hash = "sha256-Z+DO2+2eaAsR37WCYY3SV+LbqLjRAYnVmBHkwQQUkR0=";
+    hash = "sha256-YOObNijH9uD+Xw5eWjTpa63PpaMUsuBiH1cSwx0ywaY=";
   };
 
   dontUnpack = true;
