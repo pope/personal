@@ -35,9 +35,6 @@ stdenvNoCC.mkDerivation {
   '';
 
   passthru.updateScript = nix-update-script {
-    extraArgs = [
-      "--flake"
-      "--version=branch"
-    ];
+    extraArgs = [ "--version=branch" ];
   };
 }

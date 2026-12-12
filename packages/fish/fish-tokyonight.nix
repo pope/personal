@@ -23,7 +23,5 @@ stdenvNoCC.mkDerivation rec {
     install -D -t $out/share/fish/themes $src/themes/*
   '';
 
-  passthru.updateScript = nix-update-script {
-    extraArgs = [ "--flake" ];
-  };
+  passthru.updateScript = nix-update-script { };
 }
