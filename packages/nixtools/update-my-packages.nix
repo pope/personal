@@ -1,17 +1,11 @@
 {
   lib,
-  nix-update,
-  common-updater-scripts,
   writeShellApplication,
   updatablePkgs ? { },
 }:
 
 writeShellApplication {
   name = "update-my-packages";
-  runtimeInputs = [
-    nix-update
-    common-updater-scripts
-  ];
   text = ''
     failed=()
 
@@ -19,17 +13,13 @@ writeShellApplication {
       lib.mapAttrsToList (
         name: pkg:
         let
-          cmd =
-            if builtins.isString pkg.updateScript then
-              lib.escapeShellArg pkg.updateScript
-            else
-              "nix-update --flake --use-update-script ${lib.escapeShellArg name}";
+          cmd = lib.escapeShellArgs (lib.toList (pkg.updateScript.command or pkg.updateScript));
         in
         ''
           echo "Updating ${name}..."
           # TODO(pope): Remove after https://github.com/Mic92/nix-update/issues/687 is fixed
           nix flake prefetch >/dev/null
-          if ! ${cmd}; then
+          if ! UPDATE_NIX_FLAKE=1 UPDATE_NIX_ATTR_PATH=${lib.escapeShellArg name} ${cmd}; then
             failed+=("${name}")
           fi
         ''
