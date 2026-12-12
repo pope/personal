@@ -53,6 +53,13 @@ let
   url = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/${version}/full.distro";
   hash = "sha256-DXwvix5nLvluDtKT46Urf/IEvJfuE2pXh/3+V73aVAI=";
 
+  # Phoenix 2.0.100825+ stopped bundling hicolor icons in full.distro.
+  fallbackIcon = fetchurl {
+    name = "com.discord.libdiscord-512.png";
+    url = "https://aur.archlinux.org/cgit/aur.git/plain/com.discord.libdiscord-512.png?h=discord-phoenix-sunbird&id=70290e17c0d9c9cba24472db7588939235c0e957";
+    hash = "sha256-WcsiXe1TcQ433S4YR+fJ40ykl7xIh6KPBoK+VCG3wQc=";
+  };
+
   runtimeLibs = [
     alsa-lib
     libgbm
@@ -147,7 +154,7 @@ stdenv.mkDerivation (_finalAttrs: {
       genericName = "Internet Messenger";
       comment = "Native Rust Discord client (alpha)";
       exec = "discord-phoenix %u";
-      icon = "discord";
+      icon = "com.discord.libdiscord";
       startupWMClass = "com.discord.libdiscord";
       categories = [
         "Network"
@@ -166,6 +173,8 @@ stdenv.mkDerivation (_finalAttrs: {
 
     if [ -d "$out/libexec/discord-phoenix/share/icons" ]; then
       mv "$out/libexec/discord-phoenix/share/icons" "$out/share/icons"
+    else
+      install -Dm644 "${fallbackIcon}" "$out/share/icons/hicolor/512x512/apps/com.discord.libdiscord.png"
     fi
     if [ -d "$out/libexec/discord-phoenix/share/doc" ]; then
       mv "$out/libexec/discord-phoenix/share/doc" "$out/share/doc"
