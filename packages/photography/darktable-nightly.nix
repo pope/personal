@@ -62,9 +62,9 @@
 }:
 
 let
-  version = "0-unstable-2026-12-04";
-  rev = "fc8e2d3ae93a077ecc4cb6d8f3e5063eee2aa701";
-  hash = "sha256-HfVoGcsUyvCCFKZTXvJAAtvTUaAa6ZsvBW6NVPqSqcY=";
+  version = "0-unstable-2026-12-11";
+  rev = "022da78a5ed243612b86b479eef170100408d9a1";
+  hash = "sha256-0/zwstGOyhaDnUbPTczwPUCrKeUw71jFEevPdLtqZJY=";
 
   darktable-base = darktable.unwrapped.override { inherit withAi; };
 
