@@ -17,7 +17,7 @@ in
       };
 
       theme = {
-        name = "Breeze Dark";
+        name = "Breeze-Dark";
         package = pkgs.kdePackages.breeze-gtk;
       };
     };
