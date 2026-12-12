@@ -11,6 +11,7 @@
       amdgpu_top
       deskflow
       discord
+      fterm
       godot_4
       handbrake
       zathura
