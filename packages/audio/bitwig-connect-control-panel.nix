@@ -3,12 +3,14 @@
   atk,
   autoPatchelfHook,
   cairo,
+  curl,
   dpkg,
   fetchurl,
   freetype,
   gdk-pixbuf,
   giflib,
   glib,
+  gnused,
   gtk3,
   harfbuzz,
   lcms2,
@@ -27,11 +29,13 @@
   libxrender,
   libxtst,
   makeBinaryWrapper,
+  nix-update,
   pango,
   stdenv,
   systemdLibs,
   vulkan-loader,
   wrapGAppsHook3,
+  writeShellApplication,
   xcb-imdkit,
   zlib,
 }:
@@ -119,6 +123,24 @@ stdenv.mkDerivation (finalAttrs: {
       "''${gappsWrapperArgs[@]}" \
       --set-default VK_LOADER_DRIVERS_DISABLE "*"
   '';
+
+  passthru.updateScript = lib.getExe (writeShellApplication {
+    name = "update-bitwig-connect-control-panel";
+    runtimeInputs = [
+      curl
+      gnused
+      nix-update
+    ];
+    text = ''
+      html=$(curl -fsSL https://www.bitwig.com/get-connected/)
+      latest_version=$(sed -n -E 's|.*Bitwig%20Connect%20Control%20Panel/([^/]+)/installer_linux/.*|\1|p' <<< "$html" | head -n1)
+      if [ -z "$latest_version" ]; then
+        echo "Failed to determine latest Bitwig Connect Control Panel version" >&2
+        exit 1
+      fi
+      exec nix-update --flake --version="$latest_version" bitwig-connect-control-panel
+    '';
+  });
 
   meta = {
     description = "Control panel for Bitwig Connect audio interfaces";
