@@ -2,12 +2,6 @@
   fetchurl,
   lib,
   stdenvNoCC,
-  writeShellApplication,
-  curl,
-  git,
-  gnused,
-  jq,
-  nix,
   unzip,
 }:
 
@@ -31,29 +25,10 @@ stdenvNoCC.mkDerivation rec {
     runHook postInstall
   '';
 
-  passthru.updateScript = lib.getExe (writeShellApplication {
-    name = "update-valhalla-supermassive";
-    runtimeInputs = [
-      curl
-      git
-      gnused
-      jq
-      nix
-    ];
-    text = ''
-      REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-      TARGET_FILE="$REPO_ROOT/packages/audio/valhalla-supermassive.nix"
-
-      latest_version=$(curl -s https://valhalladsp.com/demos-downloads/ | sed -n -E 's/.*ValhallaSupermassiveWin_V([0-9_]+)\.zip.*/\1/p' | head -n1)
-      if [ -n "$latest_version" ] && [ "$latest_version" != "${version}" ]; then
-        url="https://valhallaproduction.s3.us-west-2.amazonaws.com/supermassive/ValhallaSupermassiveWin_V$latest_version.zip"
-        new_hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
-
-        sed -i "s/version = \"[^\"]*\";/version = \"$latest_version\";/" "$TARGET_FILE"
-        sed -i "s|hash = \"[^\"]*\";|hash = \"$new_hash\";|" "$TARGET_FILE"
-      fi
-    '';
-  });
+  # https://valhalladsp.com/demos-downloads/ is gated behind a Cloudflare challenge,
+  # so automated scraping isn't possible. Check the download link in a browser
+  # and update manually with:
+  #   nix-update --flake --version=<version> valhalla-supermassive
 
   meta = with lib; {
     homepage = "https://valhalladsp.com/demos-downloads/";
