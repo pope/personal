@@ -8,7 +8,7 @@
     file.".face".source = ../../face.png;
 
     packages = with pkgs; [
-      discord
+      discord-phoenix
       godot_4
       zathura
     ];

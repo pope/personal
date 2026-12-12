@@ -10,7 +10,7 @@
     packages = with pkgs; [
       amdgpu_top
       deskflow
-      discord
+      discord-phoenix
       fterm
       godot_4
       handbrake

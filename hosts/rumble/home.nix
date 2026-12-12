@@ -10,7 +10,7 @@
     packages = with pkgs; [
       amdgpu_top
       bottles
-      discord
+      discord-phoenix
       fterm
       godot_4
       hatsune-miku-cursor

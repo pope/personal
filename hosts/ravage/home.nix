@@ -9,7 +9,7 @@
 
     packages = with pkgs; [
       comic-code-ligatures
-      discord
+      discord-phoenix
       godot_4
       intel-gpu-tools
     ];
