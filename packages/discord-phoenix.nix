@@ -1,4 +1,5 @@
 {
+  addDriverRunpath,
   alsa-lib,
   at-spi2-core,
   autoPatchelfHook,
@@ -14,7 +15,9 @@
   freetype,
   git,
   glib,
+  glib-networking,
   gnused,
+  gst_all_1,
   gtk3,
   jq,
   lib,
@@ -62,16 +65,35 @@ let
 
   runtimeLibs = [
     alsa-lib
+    at-spi2-core
+    cups
+    fontconfig
+    gst_all_1.gst-plugins-bad
+    gst_all_1.gst-plugins-base
+    gst_all_1.gstreamer
     libgbm
     libglvnd
     libpulseaudio
     libva
+    libxcb
     libxkbcommon
+    nspr
+    nss
     pciutils
     pipewire
     systemdLibs
     vulkan-loader
     wayland
+  ];
+
+  gstPlugins = [
+    gst_all_1.gstreamer
+    gst_all_1.gst-plugins-base
+    gst_all_1.gst-plugins-good
+    gst_all_1.gst-plugins-bad
+    gst_all_1.gst-plugins-ugly
+    gst_all_1.gst-libav
+    pipewire
   ];
 in
 stdenv.mkDerivation (_finalAttrs: {
@@ -144,7 +166,11 @@ stdenv.mkDerivation (_finalAttrs: {
     "${placeholder "out"}/libexec/discord-phoenix/lib/discord-phoenix"
     "${placeholder "out"}/libexec/discord-phoenix/lib/discord-phoenix/modules/discord_cef-0/discord_cef"
   ]
-  ++ map (pkg: "${lib.getLib pkg}/lib") runtimeLibs;
+  ++ map (pkg: "${lib.getLib pkg}/lib") runtimeLibs
+  ++ [
+    # Needed for NVIDIA CUDA/NVDEC/NVENC libs (libcuda, libnvcuvid, libnvidia-encode, libnvidia-ml).
+    "${addDriverRunpath.driverLink}/lib"
+  ];
 
   desktopItems = [
     (makeDesktopItem {
@@ -181,7 +207,9 @@ stdenv.mkDerivation (_finalAttrs: {
     fi
     rm -rf "$out/libexec/discord-phoenix/share"
 
-    makeWrapper "$out/libexec/discord-phoenix/bin/discord-phoenix" "$out/bin/discord-phoenix"
+    makeWrapper "$out/libexec/discord-phoenix/bin/discord-phoenix" "$out/bin/discord-phoenix" \
+      --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${lib.makeSearchPath "lib/gstreamer-1.0" (map lib.getLib gstPlugins)}" \
+      --prefix GIO_EXTRA_MODULES : "${glib-networking}/lib/gio/modules"
 
     runHook postInstall
   '';
