@@ -550,11 +550,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796689935,
-        "narHash": "sha256-WXqym6Mrfo8yslLxCUt1xS7tV3o49W8oVMLeshz32aw=",
+        "lastModified": 1797199673,
+        "narHash": "sha256-sPv03v/YBzvEeThQ2joDPkQ3bfERno+W5Y5bXu0RoHE=",
         "owner": "pope",
         "repo": "peng",
-        "rev": "803a3e7e4fdb9b05580c690a47f2e8a15bd49238",
+        "rev": "550ac050abe029ba4673552f033478d47fe5252d",
         "type": "github"
       },
       "original": {
