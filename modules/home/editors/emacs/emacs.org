@@ -591,6 +591,15 @@ We could rely on the scrollbars provided by Emacs, but for whatever reason, I wa
     (ultra-scroll-mode 1))
 #+end_src
 
+Emacs 31 only auto-enables =xterm-mouse-mode= on a hardcoded allowlist of terminals (which leaves out Ghostty, tmux, and Windows Terminal), so enable it explicitly for terminal sessions.
+
+#+begin_src emacs-lisp
+  (use-package xt-mouse
+    :unless (display-graphic-p)
+    :config
+    (xterm-mouse-mode 1))
+#+end_src
+
 ** Indentation
 
 I like seeing a line for where the indentation levels.

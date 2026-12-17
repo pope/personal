@@ -320,6 +320,11 @@
   :config
   (ultra-scroll-mode 1))
 
+(use-package xt-mouse
+  :unless (display-graphic-p)
+  :config
+  (xterm-mouse-mode 1))
+
 (use-package indent-bars
   :commands (indent-bars-mode)
   :custom
