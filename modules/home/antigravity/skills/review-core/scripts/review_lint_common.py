@@ -1936,10 +1936,11 @@ def _playbook_failure_modes(playbook_path: Path) -> set[int]:
 
     The numbers are the top-level numbered items under the `Failure modes`
     heading. A playbook without that heading contributes every top-level
-    numbered item outside code fences.
+    numbered item outside code fences. Markdown auto-numbered lists where
+    every item starts with `1.` resolve to `1..N`.
     """
-    in_section: set[int] = set()
-    anywhere: set[int] = set()
+    in_section: list[int] = []
+    anywhere: list[int] = []
     inside = False
     fence = ""
     for line in playbook_path.read_text(encoding="utf-8").splitlines():
@@ -1953,10 +1954,14 @@ def _playbook_failure_modes(playbook_path: Path) -> set[int]:
             continue
         mode = _PLAYBOOK_MODE_RE.match(line)
         if mode:
-            anywhere.add(int(mode.group(1)))
+            num = int(mode.group(1))
+            anywhere.append(num)
             if inside:
-                in_section.add(int(mode.group(1)))
-    return in_section or anywhere
+                in_section.append(num)
+    items = in_section or anywhere
+    if len(items) > 1 and all(num == 1 for num in items):
+        return set(range(1, len(items) + 1))
+    return set(items)
 
 
 def _check_mode_numbers(
