@@ -12,7 +12,7 @@ in
   options.my.home.editors.emacs = {
     enable = lib.mkEnableOption "Emacs text editor home options";
     package = lib.mkPackageOption pkgs "emacs-pgtk" { example = "pkgs.emacs-nox"; };
-    useSymlink = lib.mkEnableOption "Use a symlink for the init.el file";
+    useSymlink = lib.mkEnableOption "Use symlinks for the init.el and early-init.el files";
     extraConfig = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -56,6 +56,12 @@ in
                 ${config.home.homeDirectory}/.emacs.d/auto-saves \
                 ${config.home.homeDirectory}/.emacs.d/backups
           '';
+
+      file.".emacs.d/early-init.el".source =
+        if cfg.useSymlink then
+          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/Code/personal/modules/home/editors/emacs/early-init.el"
+        else
+          ./early-init.el;
 
       file.".emacs.d/init.el" = {
         source = lib.mkIf (cfg.useSymlink || cfg.extraInit == "") (

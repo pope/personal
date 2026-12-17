@@ -14,19 +14,26 @@ My idea for this config is one part Nix, one part Emacs with [[elisp:(describe-f
 
 While Emacs can run in server-mode, I still want the editor to load as quickly as possible. So I will try to lazy load as much as possible when I can - even to the point it may be aggressive.
 
-In order to use changes in this file, use =M-x org-babel-tangle= to export the elisp in here to the =init.el= file.
+In order to use changes in this file, use =M-x org-babel-tangle= to export the elisp in here to the =early-init.el= and =init.el= files.
 
-* Enable lexical binding
+* Early Init
+:PROPERTIES:
+:header-args:emacs-lisp+: :tangle ./early-init.el
+:END:
 
-Not sure what this does for performance or how the init functions, but adding it because.
+Settings in this section tangle to =early-init.el=, which Emacs loads before initializing packages or creating the initial GUI frame.
+
+:NOTE:
+Unlike many =early-init.el= guides, we intentionally leave =package-enable-at-startup= at its default (=t=). Nix provides Emacs packages via =emacsWithPackages=, which adds package directories to =load-path= but still relies on =package-activate-all= to load each package's autoloads and themes before =init.el= runs.
+:END:
 
 #+begin_src emacs-lisp
   ;;; -*- lexical-binding: t -*-
 #+end_src
 
-* Tuning for speed
+** Tuning for speed
 
-The Emacs garbage collector runs many times during app start. So at the start, we increase the amount of GC temporarily at the start. At the end of this doc, we can reset it (though not quite as low). The default is 800kb.
+The Emacs garbage collector runs many times during app start. Setting this in =early-init.el= raises the GC threshold before package activation and frame creation, then resets it once startup finishes (still above the 800kb default).
 
 References:
 - https://emacsconf.org/2023/talks/gc/
@@ -40,6 +47,29 @@ References:
             (lambda ()
               (setq gc-cons-threshold (* 32 1000 1000)
                     gc-cons-percentage 0.1)))
+#+end_src
+
+** Pre-frame UI
+
+Disabling UI chrome via =default-frame-alist= in =early-init.el= prevents Emacs from drawing the menu bar, tool bar, and scroll bars on the initial frame in the first place. Also setting the mode variables to =nil= keeps interactive toggles like =M-x menu-bar-mode= in sync.
+
+#+begin_src emacs-lisp
+  (push '(menu-bar-lines . 0) default-frame-alist)
+  (push '(tool-bar-lines . 0) default-frame-alist)
+  (push '(vertical-scroll-bars) default-frame-alist)
+  (setq frame-inhibit-implied-resize t
+        inhibit-startup-screen t
+        menu-bar-mode nil
+        tool-bar-mode nil
+        scroll-bar-mode nil)
+#+end_src
+
+* Enable lexical binding
+
+Not sure what this does for performance or how the init functions, but adding it because.
+
+#+begin_src emacs-lisp
+  ;;; -*- lexical-binding: t -*-
 #+end_src
 
 * Running as a server
@@ -364,14 +394,11 @@ Some basic emacs stuff to add/remove UI to emacs.
     (display-line-numbers-grow-only t)
     (display-line-numbers-type 'relative)
     (display-line-numbers-width 3)
-    (inhibit-startup-screen t)     ; Don't show startup message
     (confirm-kill-emacs 'y-or-n-p) ; Less typing when quitting
     (column-number-mode t)
     (global-display-line-numbers-mode +1)
     (global-hl-line-mode t)
     (global-visual-line-mode t)
-    (menu-bar-mode nil)
-    (tool-bar-mode nil)
     (winner-mode t))
 #+end_src
 
@@ -491,8 +518,7 @@ We could rely on the scrollbars provided by Emacs, but for whatever reason, I wa
        ((control meta) . global-text-scale)
        ((control) . text-scale)))
     (fast-but-imprecise-scrolling t)
-    (scroll-conservatively 101)
-    (scroll-bar-mode nil))
+    (scroll-conservatively 101))
 
   (use-package ultra-scroll
     :if (eq system-type 'darwin)

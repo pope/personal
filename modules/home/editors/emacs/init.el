@@ -1,13 +1,5 @@
 ;;; -*- lexical-binding: t -*-
 
-;; Measured in bytes.
-(setq gc-cons-threshold most-positive-fixnum
-      gc-cons-percentage 0.5)
-(add-hook 'emacs-startup-hook
-          (lambda ()
-            (setq gc-cons-threshold (* 32 1000 1000)
-                  gc-cons-percentage 0.1)))
-
 (use-package use-package
   :if (daemonp)
   :custom (use-package-always-demand t))
@@ -177,14 +169,11 @@
   (display-line-numbers-grow-only t)
   (display-line-numbers-type 'relative)
   (display-line-numbers-width 3)
-  (inhibit-startup-screen t)     ; Don't show startup message
   (confirm-kill-emacs 'y-or-n-p) ; Less typing when quitting
   (column-number-mode t)
   (global-display-line-numbers-mode +1)
   (global-hl-line-mode t)
   (global-visual-line-mode t)
-  (menu-bar-mode nil)
-  (tool-bar-mode nil)
   (winner-mode t))
 
 (use-package treesit
@@ -266,8 +255,7 @@
      ((control meta) . global-text-scale)
      ((control) . text-scale)))
   (fast-but-imprecise-scrolling t)
-  (scroll-conservatively 101)
-  (scroll-bar-mode nil))
+  (scroll-conservatively 101))
 
 (use-package ultra-scroll
   :if (eq system-type 'darwin)
