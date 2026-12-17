@@ -125,10 +125,10 @@ I don't want quick Emacs customizations to show up in the init file. So we can a
 
 ** Config
 
-First, let's put extra emacs files into the =.emacs.d= directory, namely auto-saves and backups. Then we can enable puting auto-saves into that path and enable =save-place-mode= which will keep it's history in the =.emacs.d= location.
+First, let's put extra emacs files into the =.emacs.d= directory, namely auto-saves, backups, and lockfiles. Redirecting lockfiles keeps =.#= symlinks out of Git and Nix flake directories. Then we can enable =save-place-mode= which will keep its history in =.emacs.d=, add a few runtime performance defaults (larger process output buffer for LSPs, =global-so-long-mode= for minified files, and left-to-right bidi settings), and set project/compilation defaults.
 
 :NOTE:
-The Nix configuration should make sure that the auto-saves and backup directories exist. Otherwise the backup and saves can fail.
+The Nix configuration should make sure that the auto-saves, backups, and lockfiles directories exist. Otherwise saves or lockfiles can fail.
 :END:
 
 #+begin_src emacs-lisp
@@ -136,9 +136,17 @@ The Nix configuration should make sure that the auto-saves and backup directorie
     :custom
     (recentf-mode t)
     (save-place-mode t)
+    (global-so-long-mode t)
+    (read-process-output-max (* 1024 1024))
+    (bidi-inhibit-bpa t)
+    (project-vc-extra-root-markers '("flake.nix"))
+    (compilation-scroll-output 'first-error)
     :init
+    (setq-default bidi-display-reordering 'left-to-right
+                  bidi-paragraph-direction 'left-to-right)
     (setq auto-save-file-name-transforms `((".*" "~/.emacs.d/auto-saves/" t))
-          backup-directory-alist         `(("." . "~/.emacs.d/backups/")))
+          backup-directory-alist         `(("." . "~/.emacs.d/backups/"))
+          lock-file-name-transforms      `((".*" "~/.emacs.d/lockfiles/" t)))
     :hook
     (after-init . which-key-mode))
 #+end_src
@@ -178,17 +186,23 @@ Finally, =multiple-cursors= allows for quick selection and edit at once
 
 ** Clipboard
 
-When on [[https://wayland.freedesktop.org/][Wayland]] I was noticing that copy/paste was not working. Using [[https://elpa.gnu.org/packages/xclip.html][xclip]] seems to address that.
+When running in a terminal on [[https://wayland.freedesktop.org/][Wayland]] or X11, [[https://elpa.gnu.org/packages/xclip.html][xclip]] hooks into local clipboard tools (=wl-copy=, =xclip=, =pbcopy=). GUI Emacs (=emacs-pgtk= / macOS) already handles the system clipboard natively, so both =xclip= and =clipetty= are gated to terminal sessions. We also check for an available clipboard binary before enabling =xclip-mode= so headless hosts don't error.
 
 #+begin_src emacs-lisp
   (use-package xclip
+    :if (and (not (display-graphic-p))
+             (or (executable-find "wl-copy")
+                 (executable-find "xclip")
+                 (executable-find "xsel")
+                 (executable-find "pbcopy")))
     :custom (xclip-mode t))
 #+end_src
 
-=clipetty= is needed so that copy/paste works in terminals as well.
+=clipetty= sends kills over OSC 52 so copy works in terminals and over SSH as well.
 
 #+begin_src emacs-lisp
   (use-package clipetty
+    :unless (display-graphic-p)
     :custom (global-clipetty-mode t))
 #+end_src
 
@@ -238,9 +252,16 @@ The minibuffer package, which is built into Emacs, allows for all sort of comple
     :custom
     (vertico-cycle t)
     (vertico-resize nil)
-    (vertico-mode t)
+    (vertico-mode t))
+
+  (use-package vertico-directory
+    :after vertico
+    :bind (:map vertico-map
+                ("RET"   . vertico-directory-enter)
+                ("DEL"   . vertico-directory-delete-char)
+                ("M-DEL" . vertico-directory-delete-word))
     :hook
-    (rfn-eshadow-update-overlay-hook . vertico-directory-tidy))
+    (rfn-eshadow-update-overlay . vertico-directory-tidy))
 #+end_src
 
 The vertico docs also recommend the following configs
@@ -272,7 +293,7 @@ The vertico docs also recommend the following configs
   (use-package emacs
     :custom
     (minibuffer-prompt-properties
-     '(read-only-mode t cursor-intangible-mode t face minibuffer-prompt))
+     '(read-only t cursor-intangible t face minibuffer-prompt))
     :hook
     (minibuffer-setup-hook . cursor-intangible-mode))
 #+end_src
@@ -378,7 +399,41 @@ In the regular Emacs config, we can make the =<TAB>= key trigger an autocomplete
 
 *** Cape
 
-[[https://github.com/minad/cape][cape]] provides additional =capf= backends. This is something to consider adding to my configuration.
+[[https://github.com/minad/cape][cape]] provides additional =capf= backends that work alongside Corfu and Eglot. Adding =cape-dabbrev=, =cape-file=, and =cape-elisp-block= to =completion-at-point-functions= (prepended in reverse priority order) supplies fallback word, path, and Org/Markdown Elisp block completions, while =C-c p= exposes the full Cape prefix map on demand.
+
+#+begin_src emacs-lisp
+  (use-package cape
+    :bind ("C-c p" . cape-prefix-map)
+    :init
+    (add-hook 'completion-at-point-functions #'cape-dabbrev)
+    (add-hook 'completion-at-point-functions #'cape-file)
+    (add-hook 'completion-at-point-functions #'cape-elisp-block))
+#+end_src
+
+*** Completion Preview
+
+Emacs 30+ includes =completion-preview-mode=, which shows inline ghost-text suggestions from =completion-at-point-functions= (including Eglot and Cape) as you type. Hooking it onto =prog-mode= and =text-mode= keeps it lazy-loaded and out of terminal buffers like =vterm=. When a preview is visible, =TAB= accepts it, =M-i= completes the common prefix (or falls back to Corfu), and =M-n=/=M-p= cycle candidates.
+
+#+begin_src emacs-lisp
+  (use-package completion-preview
+    :hook ((prog-mode . completion-preview-mode)
+           (text-mode . completion-preview-mode))
+    :custom
+    (completion-preview-idle-delay 0.2)
+    :bind (:map completion-preview-active-mode-map
+                ("M-n" . completion-preview-next-candidate)
+                ("M-p" . completion-preview-prev-candidate))
+    :config
+    ;; Org and Markdown bind their own self-insert/delete commands instead of
+    ;; `self-insert-command' / `delete-backward-char'.
+    (dolist (cmd '(org-self-insert-command
+                   org-delete-backward-char
+                   markdown-outdent-or-delete))
+      (add-to-list 'completion-preview-commands cmd))
+    ;; Avoid showing inline ghost text while Corfu's popup is already active.
+    (add-hook 'completion-preview-inhibit-functions
+              (lambda () (bound-and-true-p completion-in-region-mode))))
+#+end_src
 
 * The UI
 
@@ -407,6 +462,7 @@ And let's highlight all the things
 #+begin_src emacs-lisp
   (use-package treesit
     :custom
+    (treesit-enabled-modes t)
     (treesit-font-lock-level 4))
 #+end_src
 
@@ -423,24 +479,29 @@ Some custom options added are there to store the desktop file in the Emacs direc
     (desktop-save t)
     (desktop-load-locked-desktop 'check-pid)
     (desktop-path (list user-emacs-directory))
-    (desktop-dirname user-emacs-directory)
     (desktop-base-file-name "emacs.desktop"))
 #+end_src
 
 ** Diffs
 
-=diff-hl= provides a way to see changes to the file in the gutter/fringe of the file, and not just Git. It does require =vc-handled-backends= to be set - which is by default for my Emacs installation. Through the use of the margin-mode variant, the diff changes can be highlighted from the terminal as well.
+=diff-hl= provides a way to see changes to the file in the gutter/fringe of the file, and not just Git. It does require =vc-handled-backends= to be set - which is by default for my Emacs installation. To avoid loading =vc=, =dired=, and =diff-mode= during startup, activation is deferred until the first file is opened. In terminal sessions we turn on =diff-hl-margin-mode=, while GUI sessions use native fringes; Org and Markdown buffers are excluded via =diff-hl-global-modes=.
 
 #+begin_src emacs-lisp
+  (defun pope--enable-diff-hl ()
+    "Enable `global-diff-hl-mode' on the first visited file."
+    (remove-hook 'find-file-hook #'pope--enable-diff-hl)
+    (global-diff-hl-mode 1))
+
   (use-package diff-hl
-    :defer t
     :custom
     (diff-hl-update-async t)
-    (diff-hl-margin-mode t)
-    :config
-    (global-diff-hl-mode)
+    (diff-hl-global-modes '(not image-mode org-mode markdown-mode))
     :hook
-    (magit-post-refresh . diff-hl-magit-post-refresh))
+    ((find-file . pope--enable-diff-hl)
+     (magit-post-refresh . diff-hl-magit-post-refresh))
+    :config
+    (unless (display-graphic-p)
+      (diff-hl-margin-mode 1)))
 #+end_src
 
 ** Nerd Icons
@@ -480,10 +541,12 @@ There are some packages that make nerd fonts work with other packages or core em
 
 ** Ligatures
 
-I like ligatures. So this sets those up for all programming modes.
+I like ligatures. In GUI sessions, enable them lazily when entering programming modes (terminal emulators already render ligatures on their own).
 
 #+begin_src emacs-lisp
   (use-package ligature
+    :if (display-graphic-p)
+    :hook (prog-mode . ligature-mode)
     :config
     ;; Enable all ligatures in programming modes
     (ligature-set-ligatures
@@ -499,9 +562,8 @@ I like ligatures. So this sets those up for all programming modes.
        ">=" ">>" ">-" "-~" "-|" "->" "--" "-<" "<~" "<*" "<|" "<:"
        "<$" "<=" "<>" "<-" "<<" "<+" "</" "#{" "#[" "#:" "#=" "#!"
        "##" "#(" "#?" "#_" "%%" ".=" ".-" ".." ".?" "+>" "++" "?:"
-       "?=" "?." "??" ";;" "/*" "/=" "/>" "//" "__" "~~" "(*" "*)"
-       "\\\\" "://"))
-    (global-ligature-mode t))
+       "?=" "?." "??" ";;" "/*" "/=" "/>" "//" "__" "(*" "*)"
+       "\\\\" "://")))
 #+end_src
 
 ** Scrolling
@@ -520,6 +582,8 @@ We could rely on the scrollbars provided by Emacs, but for whatever reason, I wa
     (fast-but-imprecise-scrolling t)
     (scroll-conservatively 101))
 
+  ;; TODO(pope): Re-consider enabling `ultra-scroll' on Linux `emacs-pgtk'
+  ;; (Wayland trackpads) instead of gating only to macOS.
   (use-package ultra-scroll
     :if (eq system-type 'darwin)
     :custom
@@ -561,7 +625,10 @@ Using =doom-modeline= to have a fancier looking modeline bar at the bottom of th
     (doom-modeline-buffer-encoding 'nondefault)
     (doom-modeline-minor-modes t)
     :hook
-    (after-init . doom-modeline-mode)
+    (after-init . doom-modeline-mode))
+
+  (use-package minions
+    :hook
     (after-init . minions-mode))
 #+end_src
 
@@ -591,28 +658,13 @@ On the UI side, I use =dired-hide-details-mode= so that I'm just looking at the 
 
 Lastly, let's add support for programming languages. =nix-mode= (and one with treesit) and =zig-mode= (and also with treesit) are installed through Nix and have auto-loads configured. So there isn't anything that we need to do here. The goal with installing =-mode= and =-ts-mode= packages is to use ts version as the main major mode, but still use features from the normal mode.
 
-Speaking of treesit and treesitter, I do want Emacs to use the =-ts-mode= versions of major modes. With Emacs 29, there's a remap list where we can say instead of loading one mode, load the next. Learn more on the [[https://www.masteringemacs.org/article/how-to-get-started-tree-sitter][How to get started with tree-sitter article]] on /Mastering Emacs/ site.
+Speaking of treesit and treesitter, Emacs 31's =treesit-enabled-modes= (set to =t= above) automatically maps all built-in major modes to their =-ts-mode= equivalents (including =bash=, =c=, =c++=, =cmake=, =css=, =go=, =java=, =js=, =json=, =python=, =ruby=, =rust=, =toml=, =typescript=, and =yaml=). We only need explicit remaps for third-party modes not built into Emacs, plus =~/.emacs.d/tree-sitter= ahead of Nix's load path for rare manual grammar overrides.
 
 #+begin_src emacs-lisp
-  (setq major-mode-remap-alist
-        '(
-          (sh-mode          . bash-ts-mode)
-          (c-mode           . c-ts-mode)
-          (c++-mode         . c++-ts-mode)
-          (c-or-c++-mode    . c-or-c++-ts-mode)
-          (css-mode         . css-ts-mode)
-          (js-mode          . js-ts-mode)
-          (js2-mode         . js-ts-mode)
-          (java-mode        . java-ts-mode)
-          (js-json-mode     . json-ts-mode)
-          (json-mode        . json-ts-mode)
-          (ruby-mode        . ruby-ts-mode)
-          (nix-mode         . nix-ts-mode)
-          (protobuf-mode    . protobuf-ts-mode)
-          (python-mode      . python-ts-mode)
-          (typescript-mode  . typescript-ts-mode)
-          (yaml-mode        . yaml-ts-mode)
-          (zig-mode         . zig-ts-mode)))
+  (dolist (pair '((nix-mode      . nix-ts-mode)
+                  (protobuf-mode . protobuf-ts-mode)
+                  (zig-mode      . zig-ts-mode)))
+    (add-to-list 'major-mode-remap-alist pair))
   (add-to-list 'treesit-extra-load-path
                (expand-file-name "tree-sitter" user-emacs-directory))
 #+end_src
@@ -621,17 +673,11 @@ Speaking of treesit and treesitter, I do want Emacs to use the =-ts-mode= versio
 Using =treesit-auto= is a common tool for doing the mapping above, but it also has code to download TreeSit parsers if they are not available. Nix already has those parsers - so I control adding through that. Thus, =treesit-auto= does more than I need and I can just keep it simple here.
 :END:
 
-Next up, there are some treesit modes that are available, but they do not autoload when visiting a buffer. So we shall address that next.
+Next up, there are a couple of third-party treesit modes that do not autoload from =auto-mode-alist= (or need an explicit association).
 
 #+begin_src emacs-lisp
-  (use-package cmake-ts-mode
-    :mode ("CMakeLists\\.txt\\'" "\\.cmake\\'"))
-  (use-package go-ts-mode
-    :mode "\\.go\\'")
   (use-package odin-ts-mode
     :mode "\\.odin\\'")
-  (use-package rust-ts-mode
-    :mode "\\.rs\\'")
   (use-package soy-ts-mode
     :mode "\\.soy\\'")
 #+end_src
@@ -656,30 +702,33 @@ First, let's create a helper to format the buffer before saving if supported by 
       (remove-hook 'before-save-hook #'pope--eglot-format-buffer-on-save t)))
 #+end_src
 
-Now we can configure =eglot=, register our custom tree-sitter language servers, and auto-start =eglot= when modes activate.
+Now we can configure =eglot=, register =nixd= (Emacs 31 already knows =neocmakelsp=, =ols=, =zls=, and =dart language-server= out of the box), tune Eglot for responsiveness, and auto-start =eglot= when modes activate.
 
 #+begin_src emacs-lisp
   (use-package eglot
+    :custom
+    (eglot-autoshutdown t)
+    (eglot-sync-connect nil)
+    (eglot-events-buffer-config '(:size 0 :format full))
     :hook ((c-ts-mode     . eglot-ensure)
            (c++-ts-mode   . eglot-ensure)
            (cmake-ts-mode . eglot-ensure)
+           (dart-mode     . eglot-ensure)
            (go-ts-mode    . eglot-ensure)
            (nix-ts-mode   . eglot-ensure)
            (odin-ts-mode  . eglot-ensure)
            (rust-ts-mode  . eglot-ensure)
            (zig-ts-mode   . eglot-ensure))
     :config
-    (dolist (el '((cmake-ts-mode . ("neocmakelsp" "stdio"))
-                  (nix-ts-mode . ("nixd"))
-                  (odin-ts-mode . ("ols"))
-                  (zig-ts-mode . ("zls"))))
-      (add-to-list 'eglot-server-programs el))
+    (add-to-list 'eglot-server-programs '(nix-ts-mode . ("nixd")))
     (add-hook 'eglot-managed-mode-hook #'pope--eglot-ensure-formatting))
 #+end_src
 
 ** Direnv support
 
 I don't only use Nix for my config files - I also use it for all of my projects. Many/most of those projects use =direnv= to create a local environment where the tools needed to build the project are made available - including LSP servers. So to make things easy, we can have Emacs bring in those configurations automatically.
+
+TODO(pope): Consider switching from =direnv= to an alternative like =envrc= so environments are buffer-local instead of mutating global =process-environment= across multiple open projects.
 
 #+begin_src emacs-lisp
   (use-package direnv
@@ -720,9 +769,9 @@ I did try to set =fixed-pitch= to inherit from =default=, but that didn't seem t
 #+begin_src emacs-lisp
   (use-package emacs
     :custom-face
-    (default (nil (:font "Monospace")))
-    (fixed-pitch (nil (:font "Monospace")))
-    (variable-pitch (nil (:family "Sans Serif") (:height 1.2))))
+    (default ((t (:family "Monospace"))))
+    (fixed-pitch ((t (:family "Monospace"))))
+    (variable-pitch ((t (:family "Sans Serif" :height 1.2)))))
 #+end_src
 
 ** Prework: Font Faces
@@ -748,6 +797,7 @@ For any =set-face-attribute= calls that we add below, we are going to capture th
       <<markdown-faces>>))
 
   (add-hook 'enable-theme-functions #'pope-set-document-faces)
+  (pope-set-document-faces)
 #+end_src
 
 :NOTE:
@@ -835,10 +885,7 @@ Lastly, make sure these fonts get set when org-mode starts
 
 *** UI
 
-=olivetti= will center the org document in the window. And =org-modern-mode= to apply some interesting styles to things. Now when =org-mode= is activated, we can enable those two libraries, but there are some modes that need to be disabled.
-
-- =diff-hl-margin-mode=  :: funky in both visuals and in performance, though it does conflict some with org-modern-mode visuals right now.
-- =indent-bars-mode= :: Disabling this doesn't really feel like it's working, but it does add a little bit of visual noise.
+=olivetti= will center the org document in the window. And =org-modern-mode= to apply some interesting styles to things. Now when =org-mode= is activated, we can enable those two libraries and disable line numbers (and guard =indent-bars-mode= in case it's ever enabled). =diff-hl= already excludes =org-mode= via =diff-hl-global-modes=.
 
 #+name: ui-hooks
 #+begin_src emacs-lisp :cache no :tangle no
@@ -846,8 +893,8 @@ Lastly, make sure these fonts get set when org-mode starts
                 (olivetti-mode t)
                 (org-modern-mode t)
                 (display-line-numbers-mode -1)
-                (indent-bars-mode -1)
-                (diff-hl-margin-mode -1)))
+                (when (bound-and-true-p indent-bars-mode)
+                  (indent-bars-mode -1))))
 #+end_src
 
 ** Markdown
@@ -879,8 +926,8 @@ And then for the Markdown files, it's much the same thing, so details will be li
                        (variable-pitch-mode t)
                        (olivetti-mode t)
                        (display-line-numbers-mode -1)
-                       (indent-bars-mode -1)
-                       (diff-hl-margin-mode -1)))
+                       (when (bound-and-true-p indent-bars-mode)
+                         (indent-bars-mode -1))))
     :config
     (pope-set-document-faces))
 #+end_src

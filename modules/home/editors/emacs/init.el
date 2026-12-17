@@ -25,9 +25,17 @@
   :custom
   (recentf-mode t)
   (save-place-mode t)
+  (global-so-long-mode t)
+  (read-process-output-max (* 1024 1024))
+  (bidi-inhibit-bpa t)
+  (project-vc-extra-root-markers '("flake.nix"))
+  (compilation-scroll-output 'first-error)
   :init
+  (setq-default bidi-display-reordering 'left-to-right
+                bidi-paragraph-direction 'left-to-right)
   (setq auto-save-file-name-transforms `((".*" "~/.emacs.d/auto-saves/" t))
-        backup-directory-alist         `(("." . "~/.emacs.d/backups/")))
+        backup-directory-alist         `(("." . "~/.emacs.d/backups/"))
+        lock-file-name-transforms      `((".*" "~/.emacs.d/lockfiles/" t)))
   :hook
   (after-init . which-key-mode))
 
@@ -49,9 +57,15 @@
   ("C-c C-<"      . mc/mark-all-like-this))
 
 (use-package xclip
+  :if (and (not (display-graphic-p))
+           (or (executable-find "wl-copy")
+               (executable-find "xclip")
+               (executable-find "xsel")
+               (executable-find "pbcopy")))
   :custom (xclip-mode t))
 
 (use-package clipetty
+  :unless (display-graphic-p)
   :custom (global-clipetty-mode t))
 
 (use-package evil
@@ -73,9 +87,16 @@
   :custom
   (vertico-cycle t)
   (vertico-resize nil)
-  (vertico-mode t)
+  (vertico-mode t))
+
+(use-package vertico-directory
+  :after vertico
+  :bind (:map vertico-map
+              ("RET"   . vertico-directory-enter)
+              ("DEL"   . vertico-directory-delete-char)
+              ("M-DEL" . vertico-directory-delete-word))
   :hook
-  (rfn-eshadow-update-overlay-hook . vertico-directory-tidy))
+  (rfn-eshadow-update-overlay . vertico-directory-tidy))
 
 ;; Enable saving of minibuffer history
 (use-package savehist
@@ -103,7 +124,7 @@
 (use-package emacs
   :custom
   (minibuffer-prompt-properties
-   '(read-only-mode t cursor-intangible-mode t face minibuffer-prompt))
+   '(read-only t cursor-intangible t face minibuffer-prompt))
   :hook
   (minibuffer-setup-hook . cursor-intangible-mode))
 
@@ -164,6 +185,32 @@
   (tab-always-indent 'complete)
   (text-mode-ispell-word-completion nil))
 
+(use-package cape
+  :bind ("C-c p" . cape-prefix-map)
+  :init
+  (add-hook 'completion-at-point-functions #'cape-dabbrev)
+  (add-hook 'completion-at-point-functions #'cape-file)
+  (add-hook 'completion-at-point-functions #'cape-elisp-block))
+
+(use-package completion-preview
+  :hook ((prog-mode . completion-preview-mode)
+         (text-mode . completion-preview-mode))
+  :custom
+  (completion-preview-idle-delay 0.2)
+  :bind (:map completion-preview-active-mode-map
+              ("M-n" . completion-preview-next-candidate)
+              ("M-p" . completion-preview-prev-candidate))
+  :config
+  ;; Org and Markdown bind their own self-insert/delete commands instead of
+  ;; `self-insert-command' / `delete-backward-char'.
+  (dolist (cmd '(org-self-insert-command
+                 org-delete-backward-char
+                 markdown-outdent-or-delete))
+    (add-to-list 'completion-preview-commands cmd))
+  ;; Avoid showing inline ghost text while Corfu's popup is already active.
+  (add-hook 'completion-preview-inhibit-functions
+            (lambda () (bound-and-true-p completion-in-region-mode))))
+
 (use-package emacs
   :custom
   (display-line-numbers-grow-only t)
@@ -178,6 +225,7 @@
 
 (use-package treesit
   :custom
+  (treesit-enabled-modes t)
   (treesit-font-lock-level 4))
 
 (use-package desktop
@@ -188,18 +236,23 @@
   (desktop-save t)
   (desktop-load-locked-desktop 'check-pid)
   (desktop-path (list user-emacs-directory))
-  (desktop-dirname user-emacs-directory)
   (desktop-base-file-name "emacs.desktop"))
 
+(defun pope--enable-diff-hl ()
+  "Enable `global-diff-hl-mode' on the first visited file."
+  (remove-hook 'find-file-hook #'pope--enable-diff-hl)
+  (global-diff-hl-mode 1))
+
 (use-package diff-hl
-  :defer t
   :custom
   (diff-hl-update-async t)
-  (diff-hl-margin-mode t)
-  :config
-  (global-diff-hl-mode)
+  (diff-hl-global-modes '(not image-mode org-mode markdown-mode))
   :hook
-  (magit-post-refresh . diff-hl-magit-post-refresh))
+  ((find-file . pope--enable-diff-hl)
+   (magit-post-refresh . diff-hl-magit-post-refresh))
+  :config
+  (unless (display-graphic-p)
+    (diff-hl-margin-mode 1)))
 
 (use-package nerd-icons
   :demand t
@@ -227,6 +280,8 @@
   :config (nerd-icons-completion-mode))
 
 (use-package ligature
+  :if (display-graphic-p)
+  :hook (prog-mode . ligature-mode)
   :config
   ;; Enable all ligatures in programming modes
   (ligature-set-ligatures
@@ -242,9 +297,8 @@
      ">=" ">>" ">-" "-~" "-|" "->" "--" "-<" "<~" "<*" "<|" "<:"
      "<$" "<=" "<>" "<-" "<<" "<+" "</" "#{" "#[" "#:" "#=" "#!"
      "##" "#(" "#?" "#_" "%%" ".=" ".-" ".." ".?" "+>" "++" "?:"
-     "?=" "?." "??" ";;" "/*" "/=" "/>" "//" "__" "~~" "(*" "*)"
-     "\\\\" "://"))
-  (global-ligature-mode t))
+     "?=" "?." "??" ";;" "/*" "/=" "/>" "//" "__" "(*" "*)"
+     "\\\\" "://")))
 
 (use-package emacs
   :custom
@@ -257,6 +311,8 @@
   (fast-but-imprecise-scrolling t)
   (scroll-conservatively 101))
 
+;; TODO(pope): Re-consider enabling `ultra-scroll' on Linux `emacs-pgtk'
+;; (Wayland trackpads) instead of gating only to macOS.
 (use-package ultra-scroll
   :if (eq system-type 'darwin)
   :custom
@@ -282,7 +338,10 @@
   (doom-modeline-buffer-encoding 'nondefault)
   (doom-modeline-minor-modes t)
   :hook
-  (after-init . doom-modeline-mode)
+  (after-init . doom-modeline-mode))
+
+(use-package minions
+  :hook
   (after-init . minions-mode))
 
 (use-package dired
@@ -291,36 +350,15 @@
   :hook
   (dired-mode . dired-hide-details-mode))
 
-(setq major-mode-remap-alist
-      '(
-        (sh-mode          . bash-ts-mode)
-        (c-mode           . c-ts-mode)
-        (c++-mode         . c++-ts-mode)
-        (c-or-c++-mode    . c-or-c++-ts-mode)
-        (css-mode         . css-ts-mode)
-        (js-mode          . js-ts-mode)
-        (js2-mode         . js-ts-mode)
-        (java-mode        . java-ts-mode)
-        (js-json-mode     . json-ts-mode)
-        (json-mode        . json-ts-mode)
-        (ruby-mode        . ruby-ts-mode)
-        (nix-mode         . nix-ts-mode)
-        (protobuf-mode    . protobuf-ts-mode)
-        (python-mode      . python-ts-mode)
-        (typescript-mode  . typescript-ts-mode)
-        (yaml-mode        . yaml-ts-mode)
-        (zig-mode         . zig-ts-mode)))
+(dolist (pair '((nix-mode      . nix-ts-mode)
+                (protobuf-mode . protobuf-ts-mode)
+                (zig-mode      . zig-ts-mode)))
+  (add-to-list 'major-mode-remap-alist pair))
 (add-to-list 'treesit-extra-load-path
              (expand-file-name "tree-sitter" user-emacs-directory))
 
-(use-package cmake-ts-mode
-  :mode ("CMakeLists\\.txt\\'" "\\.cmake\\'"))
-(use-package go-ts-mode
-  :mode "\\.go\\'")
 (use-package odin-ts-mode
   :mode "\\.odin\\'")
-(use-package rust-ts-mode
-  :mode "\\.rs\\'")
 (use-package soy-ts-mode
   :mode "\\.soy\\'")
 
@@ -337,20 +375,21 @@
     (remove-hook 'before-save-hook #'pope--eglot-format-buffer-on-save t)))
 
 (use-package eglot
+  :custom
+  (eglot-autoshutdown t)
+  (eglot-sync-connect nil)
+  (eglot-events-buffer-config '(:size 0 :format full))
   :hook ((c-ts-mode     . eglot-ensure)
          (c++-ts-mode   . eglot-ensure)
          (cmake-ts-mode . eglot-ensure)
+         (dart-mode     . eglot-ensure)
          (go-ts-mode    . eglot-ensure)
          (nix-ts-mode   . eglot-ensure)
          (odin-ts-mode  . eglot-ensure)
          (rust-ts-mode  . eglot-ensure)
          (zig-ts-mode   . eglot-ensure))
   :config
-  (dolist (el '((cmake-ts-mode . ("neocmakelsp" "stdio"))
-                (nix-ts-mode . ("nixd"))
-                (odin-ts-mode . ("ols"))
-                (zig-ts-mode . ("zls"))))
-    (add-to-list 'eglot-server-programs el))
+  (add-to-list 'eglot-server-programs '(nix-ts-mode . ("nixd")))
   (add-hook 'eglot-managed-mode-hook #'pope--eglot-ensure-formatting))
 
 (use-package direnv
@@ -369,9 +408,9 @@
 
 (use-package emacs
   :custom-face
-  (default (nil (:font "Monospace")))
-  (fixed-pitch (nil (:font "Monospace")))
-  (variable-pitch (nil (:family "Sans Serif") (:height 1.2))))
+  (default ((t (:family "Monospace"))))
+  (fixed-pitch ((t (:family "Monospace"))))
+  (variable-pitch ((t (:family "Sans Serif" :height 1.2)))))
 
 (defun pope-set-document-faces (&optional _theme)
   (interactive)
@@ -416,6 +455,7 @@
     (set-face-attribute 'markdown-table-face nil :inherit 'fixed-pitch)))
 
 (add-hook 'enable-theme-functions #'pope-set-document-faces)
+(pope-set-document-faces)
 
 (use-package org
   :custom
@@ -428,8 +468,8 @@
                 (olivetti-mode t)
                 (org-modern-mode t)
                 (display-line-numbers-mode -1)
-                (indent-bars-mode -1)
-                (diff-hl-margin-mode -1)))
+                (when (bound-and-true-p indent-bars-mode)
+                  (indent-bars-mode -1))))
   :config
   (pope-set-document-faces))
 
@@ -449,7 +489,7 @@
                      (variable-pitch-mode t)
                      (olivetti-mode t)
                      (display-line-numbers-mode -1)
-                     (indent-bars-mode -1)
-                     (diff-hl-margin-mode -1)))
+                     (when (bound-and-true-p indent-bars-mode)
+                       (indent-bars-mode -1))))
   :config
   (pope-set-document-faces))

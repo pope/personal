@@ -54,7 +54,8 @@ in
           ''
             run mkdir -m 700 -p $VERBOSE_ARG \
                 ${config.home.homeDirectory}/.emacs.d/auto-saves \
-                ${config.home.homeDirectory}/.emacs.d/backups
+                ${config.home.homeDirectory}/.emacs.d/backups \
+                ${config.home.homeDirectory}/.emacs.d/lockfiles
           '';
 
       file.".emacs.d/early-init.el".source =
@@ -103,12 +104,10 @@ in
           doom-modeline
           doom-themes
           eat
-          editorconfig
           embark
           embark-consult
           evil
           expand-region
-          fzf
           goto-chg
           indent-bars
           kanagawa-themes
@@ -116,7 +115,6 @@ in
           magit
           marginalia
           markdown-mode
-          minimap
           minions
           multiple-cursors
           nerd-icons
@@ -126,7 +124,6 @@ in
           nerd-icons-ibuffer
           nix-mode
           nix-ts-mode
-          nixfmt
           notmuch
           nyan-mode
           odin-ts-mode
@@ -134,11 +131,9 @@ in
           olivetti
           orderless
           org-modern
-          org-superstar
           pink-bliss-uwu-theme
           protobuf-mode
           protobuf-ts-mode
-          rg
           sakura-theme
           sops
           treesit-grammars.with-all-grammars
