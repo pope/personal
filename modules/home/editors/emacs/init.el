@@ -229,7 +229,7 @@
   (treesit-font-lock-level 4))
 
 (use-package desktop
-  :if (display-graphic-p)
+  :if (or (display-graphic-p) (daemonp))
   :init
   (desktop-save-mode 1)
   :custom
@@ -251,14 +251,23 @@
   ((find-file . pope--enable-diff-hl)
    (magit-post-refresh . diff-hl-magit-post-refresh))
   :config
-  (unless (display-graphic-p)
+  ;; Keep fringes for GUI frames (including `emacsclient -c' on a daemon);
+  ;; only switch globally to margin mode in standalone terminal sessions.
+  (unless (or (display-graphic-p) (daemonp))
     (diff-hl-margin-mode 1)))
+
+(defun pope--nerd-icons-setup-frame ()
+  "Configure Nerd Font charsets on graphical client frames."
+  (when (display-graphic-p)
+    (nerd-icons-set-font)))
 
 (use-package nerd-icons
   :demand t
   :config
-  (when (display-graphic-p)
-    (nerd-icons-set-font)))
+  (if (daemonp)
+      (add-hook 'server-after-make-frame-hook #'pope--nerd-icons-setup-frame)
+    (when (display-graphic-p)
+      (nerd-icons-set-font))))
 
 (use-package nerd-icons-dired
   :after (dired nerd-icons)
@@ -280,7 +289,7 @@
   :config (nerd-icons-completion-mode))
 
 (use-package ligature
-  :if (display-graphic-p)
+  :if (or (display-graphic-p) (daemonp))
   :hook (prog-mode . ligature-mode)
   :config
   ;; Enable all ligatures in programming modes
