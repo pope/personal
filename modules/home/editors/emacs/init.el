@@ -192,6 +192,7 @@
   (treesit-font-lock-level 4))
 
 (use-package desktop
+  :if (display-graphic-p)
   :init
   (desktop-save-mode 1)
   :custom

@@ -383,14 +383,13 @@ And let's highlight all the things
     (treesit-font-lock-level 4))
 #+end_src
 
-And finally, a little session management. This should automatically save and restore sessions (including frame size/position).
+And finally, a little session management. This should automatically save and restore sessions (including frame size/position), and is only enabled for GUI sessions so terminal Emacs starts clean.
 
-Some custom options added are there to store the desktop file in the Emacs
-directory, to avoid cluttering projects. This also loads the desktop even if a
-previous lockfile exists, like after a crash.
+Some custom options added are there to store the desktop file in the Emacs directory, to avoid cluttering projects. This also loads the desktop even if a previous lockfile exists, like after a crash.
 
 #+begin_src emacs-lisp
   (use-package desktop
+    :if (display-graphic-p)
     :init
     (desktop-save-mode 1)
     :custom
