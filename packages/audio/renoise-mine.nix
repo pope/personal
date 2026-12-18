@@ -6,19 +6,19 @@
 }:
 
 let
-  version = "354";
+  version = "355";
   releasePath =
     if stdenv.hostPlatform.system == "x86_64-linux" then
       fetchurl rec {
         name = "rns_${version}_linux_x86_64.tar.gz";
         url = "https://skrapnel.gumiho-matrix.ts.net/nix-files/software/${name}";
-        hash = "sha256-k94/d+syBSOaCy5DWRljc1TzCzRTxPaNlJD4uE5vTFM=";
+        hash = "sha256-hu/QGUqaazKYmNzSv4PsBGxQiU8IyyQwbl0vya4rAXc=";
       }
     else
       fetchurl rec {
         name = "rns_${version}_linux_arm64.tar.gz";
         url = "https://skrapnel.gumiho-matrix.ts.net/nix-files/software/${name}";
-        hash = "sha256-ylykdTTW65+SCExuLBhT0gW0BfgqEuhaz3c+krWzbwc=";
+        hash = "sha256-2yO7k5FnbTUl31gB3SpvdfXQbtBMPnAld1X5niJOHjU=";
       };
 in
 # Use PipeWire's JACK library directly instead of libjack2 so Renoise connects
@@ -29,5 +29,7 @@ in
   libjack2 = pipewire.jack;
 }).overrideAttrs
   (oldAttrs: {
+    version = "3.5.5";
+    __intentionallyOverridingVersion = true;
     passthru = removeAttrs (oldAttrs.passthru or { }) [ "updateScript" ];
   })

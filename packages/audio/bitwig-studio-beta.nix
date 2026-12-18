@@ -14,7 +14,7 @@
 }:
 
 let
-  version = "6.2-beta-2";
+  version = "6.2-beta-3";
   debName = "bitwig-studio-${version}.deb";
 in
 bitwig-studio6.overrideAttrs (oldAttrs: {
@@ -24,7 +24,7 @@ bitwig-studio6.overrideAttrs (oldAttrs: {
   src = fetchurl {
     name = debName;
     url = "https://skrapnel.gumiho-matrix.ts.net/nix-files/software/${debName}";
-    hash = "sha256-IEqVqUteqFNQ2swbsMbTHEi/MK42lapkDfSDXW3Xpoo=";
+    hash = "sha256-XMFtUHbFsLaqcVV+gZ1DX4GHHBvXgwBwh6vNjUCsiEg=";
   };
 
   nativeBuildInputs = (lib.remove wrapGAppsHook3 oldAttrs.nativeBuildInputs) ++ [ wrapGAppsHook4 ];

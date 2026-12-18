@@ -20,13 +20,13 @@
 
 clangStdenv.mkDerivation (finalAttrs: {
   pname = "raddebugger";
-  version = "0.9.29-alpha-unstable-2026-12-11";
+  version = "0.9.30-alpha-unstable-2026-12-18";
 
   src = fetchFromGitHub {
     owner = "EpicGames";
     repo = "raddebugger";
-    rev = "1a7aa6ca98a101918d3c509d2d670b2872d4c662";
-    hash = "sha256-b9kw3uWXeyamF85oboT/Pl0yFfY344/Osb84U7s6TnY=";
+    rev = "d33d0a496648feb97f7fcfcdb75ea2b8be0d61be";
+    hash = "sha256-uC3PjxgEe/XrVn73+q2SOQElQ+C6i62ybBXhyegfjlc=";
   };
 
   # TODO(pope): Drop once upstream handles DW_EH_PE_omit in eh_parse_frame_hdr.

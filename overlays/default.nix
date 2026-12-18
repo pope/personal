@@ -160,19 +160,6 @@
 
     jpeg-archive = withCpuTuning prev.jpeg-archive;
 
-    # TODO(pope): Remove once oxygen-icons >= 6.33.0 lands in nixpkgs/nixos-unstable
-    # (fixed upstream in frameworks/oxygen-icons@5bfe4322, KDE bug 528955; filenames
-    # with spaces break gtk-update-icon-cache in user-environment).
-    kdePackages = prev.kdePackages.overrideScope (
-      _kfinal: kprev: {
-        oxygen-icons = kprev.oxygen-icons.overrideAttrs (oldAttrs: {
-          postInstall = (oldAttrs.postInstall or "") + ''
-            find "$out/share/icons/oxygen" -name '* *' -delete
-          '';
-        });
-      }
-    );
-
     mozjpeg = withCpuTuning prev.mozjpeg;
 
     tree-sitter-grammars = prev.tree-sitter-grammars.overrideScope (
