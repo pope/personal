@@ -248,7 +248,6 @@
               with pkgs;
               with mypkgs;
               [
-                add-files-to-nix-store
                 backup-git-repos
                 deadnix
                 nixfmt

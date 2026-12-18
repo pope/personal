@@ -27,7 +27,6 @@ in
     home.packages =
       with pkgs;
       [
-        add-files-to-nix-store
         cheat
         choose # cut + awk
         curlie # curl + httpie
