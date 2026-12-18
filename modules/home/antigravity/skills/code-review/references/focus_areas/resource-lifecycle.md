@@ -20,6 +20,10 @@ Theme id: `resource-lifecycle`. Lane for merges: A.
    Look at: assignments to handle fields in `init`, `update`, reconnect, or reload methods. Settles it: trace two consecutive calls to the method and check whether the first handle is closed; `Deduction`.
 1. Callbacks, listeners, or background tasks continue to fire after the owning component is disposed and access closed state.
    Look at: event subscriptions, timers, or completion callbacks registered during setup. Settles it: check whether `dispose` cancels each registration and whether callbacks guard against closed state; `Read`.
+1. Teardown deletes persisted keys or cached state while an in-memory flag remains set, letting a later UI callback rewrite the deleted state back to storage.
+   Look at: every `clear*` or `removeItem` call during disconnect, sign-out, or reset, and all write helpers guarded by a readiness or reconciliation boolean. Settles it: trace post-teardown user actions against the write helper's guard flag; `Deduction` or `Read`.
+1. A resource swap notifies listeners before assigning the new handle, so re-entrant `dispose()` closes the old handle twice and leaks the new one.
+   Look at: swap or reconnect helpers that allocate a replacement handle, notify observers, and then assign the field. Settles it: trace a listener invoking `dispose()` during the notification call; `Deduction`.
 
 ## Hypothesis templates
 
@@ -27,3 +31,5 @@ Theme id: `resource-lifecycle`. Lane for merges: A.
 - "Calling `<reinit_method>` a second time overwrites `<handle_field>` without closing or canceling the previous instance."
 - "Function `<factory_fn>` closes `<resource>` in its `finally`/`defer` block even when ownership was returned to `<caller>`."
 - "After `<owner>.dispose()` runs, callback `<callback>` can still fire and access closed `<resource>`."
+- "After `<teardown_fn>` clears persisted `<storage_key>`, an unreset `<guard_flag>` lets `<ui_action>` write stale state back to storage."
+- "In `<swap_fn>`, notifying `<listener_call>` before assigning `<handle_field> = <next_handle>` leaks `<next_handle>` if a listener calls `dispose()`."
