@@ -52,9 +52,9 @@
 }:
 
 let
-  version = "2.0.101321";
-  url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101321/full.distro";
-  hash = "sha256-UMvHljG9H0JvAbd1MzwMLVeapOVlwifYu7X+OMYShXc=";
+  version = "2.0.101989";
+  url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101989/full.distro";
+  hash = "sha256-jbN3ewAq93Li1iQM5hy4NgpSqy872LoujK7tUeOGKm4=";
 
   # Phoenix 2.0.100825+ stopped bundling hicolor icons in full.distro.
   fallbackIcon = fetchurl {
@@ -232,10 +232,10 @@ stdenv.mkDerivation (_finalAttrs: {
       REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
       TARGET_FILE="$REPO_ROOT/packages/discord-phoenix.nix"
 
-      manifest=$(curl -fsSL "https://update.sunbird.tools/discord.json")
-      latest_version=$(jq -r '.distros."linux-x86_64".version // empty' <<< "$manifest")
-      latest_url=$(jq -r '.distros."linux-x86_64".url // empty' <<< "$manifest")
-      latest_sha256=$(jq -r '.distros."linux-x86_64".sha256 // empty' <<< "$manifest")
+      manifest=$(curl -fsSL "https://updates.discord.com/distributions/phoenix/manifests/latest?channel=stable&platform=linux&arch=x64")
+      latest_version=$(jq -r '(.full.host_version // empty) | join(".")' <<< "$manifest")
+      latest_url=$(jq -r '.full.url // empty' <<< "$manifest")
+      latest_sha256=$(jq -r '.full.package_sha256 // empty' <<< "$manifest")
 
       if [ -z "$latest_version" ] || [ -z "$latest_url" ] || [ -z "$latest_sha256" ]; then
         echo "Failed to determine latest Discord Phoenix linux-x86_64 release" >&2
