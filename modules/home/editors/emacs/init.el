@@ -201,11 +201,10 @@
               ("M-n" . completion-preview-next-candidate)
               ("M-p" . completion-preview-prev-candidate))
   :config
-  ;; Org and Markdown bind their own self-insert/delete commands instead of
+  ;; Org binds its own self-insert/delete commands instead of
   ;; `self-insert-command' / `delete-backward-char'.
   (dolist (cmd '(org-self-insert-command
-                 org-delete-backward-char
-                 markdown-outdent-or-delete))
+                 org-delete-backward-char))
     (add-to-list 'completion-preview-commands cmd))
   ;; Avoid showing inline ghost text while Corfu's popup is already active.
   (add-hook 'completion-preview-inhibit-functions
@@ -246,7 +245,7 @@
 (use-package diff-hl
   :custom
   (diff-hl-update-async t)
-  (diff-hl-global-modes '(not image-mode org-mode markdown-mode))
+  (diff-hl-global-modes '(not image-mode org-mode markdown-mode markdown-ts-mode))
   :hook
   ((find-file . pope--enable-diff-hl)
    (magit-post-refresh . diff-hl-magit-post-refresh))
@@ -426,6 +425,11 @@
   (fixed-pitch ((t (:family "Monospace"))))
   (variable-pitch ((t (:family "Sans Serif" :height 1.2)))))
 
+(use-package olivetti
+  :commands (olivetti-mode)
+  :custom
+  (olivetti-body-width 100))
+
 (defun pope-set-document-faces (&optional _theme)
   (interactive)
   ;; Ensure line numbers have fixed pitchs so that left alignment
@@ -456,17 +460,21 @@
                         :inherit '(font-lock-comment-face fixed-pitch))
     (set-face-attribute 'org-checkbox nil :inherit 'fixed-pitch))
 
-  ;; markdown-mode faces
-  (when (facep 'markdown-header-face)
-    (dolist (face '((markdown-header-face-1 . 1.35)
-                    (markdown-header-face-2 . 1.3)
-                    (markdown-header-face-3 . 1.2)
-                    (markdown-header-face-4 . 1.1)
-                    (markdown-header-face-5 . 1.1)
-                    (markdown-header-face-6 . 1.1)))
-      (set-face-attribute (car face) nil :weight 'bold :height (cdr face)))
-    (set-face-attribute 'markdown-code-face nil :inherit 'fixed-pitch)
-    (set-face-attribute 'markdown-table-face nil :inherit 'fixed-pitch)))
+  ;; markdown-ts-mode faces
+  (when (facep 'markdown-ts-heading-1)
+    (dolist (pair '((markdown-ts-heading-1 . org-level-1)
+                    (markdown-ts-heading-2 . org-level-2)
+                    (markdown-ts-heading-3 . org-level-3)
+                    (markdown-ts-heading-4 . org-level-4)
+                    (markdown-ts-heading-5 . org-level-5)
+                    (markdown-ts-heading-6 . org-level-6)))
+      (set-face-attribute (car pair) nil :inherit (cdr pair)))
+    (set-face-attribute 'markdown-ts-code-block-markup-hidden nil
+                        :inherit 'org-block :background 'unspecified)
+    (set-face-attribute 'markdown-ts-table-header nil
+                        :inherit 'markdown-ts-table :weight 'bold)
+    (set-face-attribute 'markdown-ts-table-delimiter-cell nil
+                        :inherit '(markdown-ts-table shadow))))
 
 (add-hook 'enable-theme-functions #'pope-set-document-faces)
 (pope-set-document-faces)
@@ -492,18 +500,21 @@
   :config
   (set-face-attribute 'org-indent nil :inherit '(org-hide fixed-pitch)))
 
-(use-package markdown-mode
-  :mode "\\.md\\'"
+(use-package markdown-ts-mode
+  :mode ("\\.md\\'" "\\.markdown\\'")
   :custom
-  (markdown-enable-highlighting-syntax t)
-  (markdown-fontify-code-blocks-natively t)
-  (markdown-hide-markup t)
+  (markdown-ts-fontify-code-blocks-natively t)
+  (markdown-ts-hide-markup t)
+  (markdown-ts-table-auto-align t)
   :hook
-  (markdown-mode . (lambda ()
-                     (variable-pitch-mode t)
-                     (olivetti-mode t)
-                     (display-line-numbers-mode -1)
-                     (when (bound-and-true-p indent-bars-mode)
-                       (indent-bars-mode -1))))
+  (markdown-ts-mode . (lambda ()
+                        (variable-pitch-mode t)
+                        (olivetti-mode t)
+                        (display-line-numbers-mode -1)
+                        (when (bound-and-true-p indent-bars-mode)
+                          (indent-bars-mode -1))))
   :config
+  ;; Ensure `org-level-*' and `org-block' faces exist even if Org has not
+  ;; loaded yet, so `markdown-ts-*' inherits theme colors and heading sizes.
+  (require 'org-faces)
   (pope-set-document-faces))

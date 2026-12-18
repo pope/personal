@@ -114,7 +114,6 @@ in
           ligature
           magit
           marginalia
-          markdown-mode
           minions
           multiple-cursors
           nerd-icons
