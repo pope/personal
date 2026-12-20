@@ -1,0 +1,23 @@
+# Wire Protocol, Validation & Tests (`termui`, `termui_cast`, All Test Suites)
+
+## Wire Protocol, Validation & Dart Idioms
+
+- **Validate and inspect before mutating state**: In relay forwarding (`SessionRegistry._forwardSnapshot` / `_forwardDelta`), run all throwing checks (including compressed-tail `hasInlineRgb24Kitty` inspection) *before* mutating session `cols`, `rows`, or `lastSeq`, so caught `ProtocolFormatException` errors leave session metadata intact.
+- **Reuse one parser for skip validation and flag inspection**: Do not fork a duplicate trailer parser for header or format inspection, as it drifts from validation bounds and forces extra decompression. Return flags (such as `bool hasRgb24`) from `_skipSnapshotKittyTrailer` / `_skipDeltaKittyTrailer` so skip and inspection share one path.
+- **Match preconditions across layers**: When tightening bounds on a controller or backend (`RangeError` for `<= 0`), add matching `assert(...)` checks on the widget constructor too. Never silently clamp invalid `<= 0` byte budgets to `1`.
+- **Use division bounds with actual `bpp` for pixel-size checks**: Never multiply `width * height * bpp` before bounds-checking untrusted or public-constructor dimensions (64-bit signed overflow wraps negative/zero). Always use division bounds (`width <= (budgetBytes ~/ bpp) ~/ height`) with the actual format `bpp` (3 for `formatRgb24`, 4 for `formatRgba32`) instead of hardcoding `~/ 4`.
+- **Whitelist raw pixel formats explicitly**: In upload payload validators (such as `_validateQuadUploadPayload`), never fall through from "not `formatRgb24`" into raw RGBA32. Explicitly require `format == formatRgba32` so compressed (`formatPng`) or unknown formats fail cleanly.
+- **Never emit new wire values on an unchanged `BufferFrameCodec` version**: Deployed `termui_cast` relays and clients reject unknown format/enum values with `ProtocolFormatException`. Either normalize at the caster boundary (`AuthoritativeTerminal`) or bump `protocolVersion` and gate the new format with downgrade transcoding for older peers.
+- **Keep internal constants private & avoid `putIfAbsent` closures**: Single-use multipliers or internal factors stay private and unexported. Prefer `map[key] ??= value` over `putIfAbsent` for non-nullable map values.
+
+## Tests & Assertions
+
+- **Prefer event-driven sync & `fake_async` over fixed sleeps**: Do not rely on wider `Future.delayed` margins for OS file watchers or WebSocket round-trips. Await the protocol response frame (for example `SubscriberCountFrame`) or inject a seam (`watchDirectory`) and drive debounce boundaries deterministically with `fake_async`.
+- **Rescale existing limit tests**: Whenever raising a byte or count cap (such as Base64 or GPU budgets), grep for existing overflow/eviction tests and scale them so they still cross the new cap.
+- **Assert observable outcomes, not just counts**: Verify *which* entry was evicted (`isNot(contains(firstData))`), assert on recorded reply lists, and verify cleanup after delete commands (`a=d`).
+- **Drive real UI callbacks**: In settings widget tests, invoke widget callbacks (`slider.onChanged!`) rather than mutating workspace state directly.
+- **Cover tricky cases & saturation regimes**: Check 2-cell wide glyphs, in-flight unregistration or overwrites during async decodes (3+ overlaps, re-entrant `reset()`, inactive animation isolation), runtime backend swaps, `reloadSettingsFromStorage` / `resetSettingsToDefaults`, `maxEntries` / `maxBytes` shrink + quarantine saturation, and >=90% LCOV diff coverage.
+- **Test every package layer that branches on a new format**: When adding a format (such as `formatRgb24`), add an assertion in every layer with a format branch (`termui`, `termui_pty`, `termui_flutter` GPU/Canvas/Windows, and `termui_cast`).
+- **Ensure fault-injection tests exercise the guarded path**: Do not inject fake `errno` or mock faults that the code under test never reads, and skip test-only helper plumbing (such as async lifetimes for sync-only helpers). Keep OS-independent retry/helper tests outside platform-skipped groups so every OS runs them.
+- **Guard secondary cleanup branches against mutation**: Line coverage can hit a cleanup guard via a caller that already performs the same cleanup, masking leaks on other callers. Add a test that fails if that specific guard is deleted.
+- **Extract shared widget harnesses & avoid duplicate assert tests**: Factor out a fixture helper (such as `_pumpDirectGpuSurface`) instead of copy-pasting multi-dozen-line widget setups, and keep constructor `assert` tests in the owning type's test file.

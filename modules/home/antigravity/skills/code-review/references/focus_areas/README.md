@@ -24,7 +24,6 @@ A focus theme is a cross-cutting mechanism change in a diff whose failure modes 
 | `time-locale-and-encoding` | Date, time zone, duration, locale, number formatting, string length, or encoding changes | A |
 | `feature-flag-and-rollout` | New or removed flags, experiments, config switches, or staged rollout gates | B |
 | `deletion-and-consolidation` | Mostly deletions, moves, or merged files; removed public symbols or test files | A |
-| `native-flutter-chrome-contract` | Native desktop runner startup config parsing, `MethodChannel` window ops backed by cached native events, or restart-required chrome state sync | A |
 
 ## Playbook Format
 

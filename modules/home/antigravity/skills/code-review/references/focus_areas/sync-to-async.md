@@ -7,7 +7,7 @@ Theme id: `sync-to-async`. Lane for merges: A.
 - Function or method signatures gain `async`, `Future`, `Promise`, `Task`, or coroutine return types.
 - Callbacks or synchronous returns become `await` expressions or `.then()` chains.
 - Blocking file, network, or subprocess operations move onto an event loop or async executor.
-- `scheduleMicrotask` or `unawaited(...)` triggers lazy async loading paired with `ChangeNotifier` listeners and widget `dispose()` lifecycles.
+- Fire-and-forget microtasks or detached tasks trigger lazy async loads alongside observer listeners and component teardown.
 
 ## Failure modes
 
