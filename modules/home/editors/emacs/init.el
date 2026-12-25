@@ -220,6 +220,7 @@
   (global-display-line-numbers-mode +1)
   (global-hl-line-mode t)
   (global-visual-line-mode t)
+  (ring-bell-function 'ignore)
   (winner-mode t))
 
 (use-package treesit
