@@ -25,7 +25,6 @@ in
 
     home.pointerCursor = {
       name = "catppuccin-mocha-mauve-cursors";
-      size = 32;
       package = pkgs.catppuccin-cursors.mochaMauve;
     };
 

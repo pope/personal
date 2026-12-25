@@ -62,7 +62,6 @@ in
         export MOZ_ENABLE_WAYLAND=1
         export MOZ_WEBRENDER=1
 
-        export XCURSOR_SIZE=24
         export HYPRCURSOR_SIZE=24
 
         export XDG_CURRENT_DESKTOP=Hyprland

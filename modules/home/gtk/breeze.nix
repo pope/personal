@@ -24,7 +24,6 @@ in
 
     home.pointerCursor = {
       name = "breeze_cursors";
-      size = 24;
       package = pkgs.kdePackages.breeze;
     };
 

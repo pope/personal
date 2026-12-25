@@ -31,7 +31,6 @@ in
 
     home.pointerCursor = {
       name = "macOS-White";
-      size = 24;
       package = pkgs.apple-cursor;
     };
 
