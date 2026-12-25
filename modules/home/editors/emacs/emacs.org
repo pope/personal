@@ -63,9 +63,26 @@ Disabling UI chrome via =default-frame-alist= in =early-init.el= prevents Emacs 
         scroll-bar-mode nil)
 #+end_src
 
-* Enable lexical binding
+** Wayland and pgtk scaling
 
-Not sure what this does for performance or how the init functions, but adding it because.
+Emacs is all software rendering, on one CPU. PGTK is a build that works for Wayland, but it uses GTK3 which doesn't support fractional scaling. As a result, when scaling is set to 1.75, the compositor has GTK3/Emacs render at 2 and then the compositor scales it back down to 1.75 - doing more work than we need and slowing things down.
+
+=pgtk-set-monitor-scale-factor= overrides GDK's integer scale factor so Emacs calculates monitor dimensions accurately under fractional scaling. Note that on its own it doesn't stop GTK3/Wayland from rendering a 2x buffer and downscaling it.
+
+Going to do a setup for Rumble.
+
+#+begin_src emacs-lisp
+  (when (fboundp 'pgtk-set-monitor-scale-factor)
+    (pgtk-set-monitor-scale-factor "eDP-1-NE135A1M-NY1" 1))
+#+end_src
+
+As a todo, I should consider =(set-face-attribute 'default nil :height 210)= for 1.75x scaling of 12pt font to 21pt.
+
+=(display-monitor-attributes-list)= can be run to verify what Emacs reports for the monitor scale factor.
+
+* Starting the init
+
+Enabling lexical binding for a start.
 
 #+begin_src emacs-lisp
   ;;; -*- lexical-binding: t -*-

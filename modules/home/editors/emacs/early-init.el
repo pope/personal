@@ -15,3 +15,6 @@
       menu-bar-mode nil
       tool-bar-mode nil
       scroll-bar-mode nil)
+
+(when (fboundp 'pgtk-set-monitor-scale-factor)
+  (pgtk-set-monitor-scale-factor "eDP-1-NE135A1M-NY1" 1))
