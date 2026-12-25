@@ -698,6 +698,33 @@ Next up, there are a couple of third-party treesit modes that do not autoload fr
     :mode "\\.soy\\'")
 #+end_src
 
+** C Macro Body Highlighting
+
+By default, =tree-sitter-c= parses =#define= bodies as a single unparsed =preproc_arg= node, so they don't get normal C syntax highlighting. We can inject a local C parser into every =preproc_arg= node via =treesit-range-settings=, and dim trailing line-continuation backslashes with =shadow= (using =keep= so string escapes keep their own face).
+
+:NOTE:
+Calling =treesit-update-ranges= directly avoids resetting dynamic features like =emacs-devel=. Because macro bodies are parsed as plain C, preprocessor-only tokens like =##= show up as =ERROR= nodes (=font-lock-warning-face= at level 4).
+:END:
+
+#+begin_src emacs-lisp
+  (defun pope--c-ts-highlight-macro-body ()
+    "Inject a local C parser into macro bodies (`preproc_arg`) and dim `\\`."
+    (when (treesit-ready-p 'c t)
+      (setq-local treesit-range-settings
+                  (append
+                   treesit-range-settings
+                   (treesit-range-rules
+                    :embed 'c
+                    :host 'c
+                    :local t
+                    '((preproc_arg) @capture))))
+      (treesit-update-ranges)
+      (font-lock-add-keywords nil '(("\\\\$" 0 'shadow keep)))))
+
+  (use-package c-ts-mode
+    :hook (c-ts-mode . pope--c-ts-highlight-macro-body))
+#+end_src
+
 ** LSP support with Eglot
 
 For better code complete and code searching, we can use an LSP. =Eglot= gives us that library for doing the integration, and most things work right out of the box - especially for the =-mode= languages. But because I'm doing with the =-ts-mode= versions, there is some tweaking I need to do to properly map the ts-mode version to an LSP.

@@ -375,6 +375,23 @@
 (use-package soy-ts-mode
   :mode "\\.soy\\'")
 
+(defun pope--c-ts-highlight-macro-body ()
+  "Inject a local C parser into macro bodies (`preproc_arg`) and dim `\\`."
+  (when (treesit-ready-p 'c t)
+    (setq-local treesit-range-settings
+                (append
+                 treesit-range-settings
+                 (treesit-range-rules
+                  :embed 'c
+                  :host 'c
+                  :local t
+                  '((preproc_arg) @capture))))
+    (treesit-update-ranges)
+    (font-lock-add-keywords nil '(("\\\\$" 0 'shadow keep)))))
+
+(use-package c-ts-mode
+  :hook (c-ts-mode . pope--c-ts-highlight-macro-body))
+
 (defun pope--eglot-format-buffer-on-save ()
   "Format buffer before saving if supported by the language server."
   (when (and (bound-and-true-p eglot--managed-mode)
