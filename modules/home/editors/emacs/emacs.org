@@ -379,8 +379,7 @@ Then we can join embark and consult together
 
 #+begin_src emacs-lisp
   (use-package embark-consult
-    :hook
-    (embark-collect-mode . consult-preview-at-point-mode))
+    :after (embark consult))
 #+end_src
 
 ** In-Buffer

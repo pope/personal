@@ -166,8 +166,7 @@
                  (window-parameters (mode-line-format . none)))))
 
 (use-package embark-consult
-  :hook
-  (embark-collect-mode . consult-preview-at-point-mode))
+  :after (embark consult))
 
 (use-package corfu
   :custom
