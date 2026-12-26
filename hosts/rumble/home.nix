@@ -1,4 +1,9 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   home = {
@@ -14,6 +19,16 @@
       fterm
       godot_4
       hatsune-miku-cursor
+      (lib.hiPrio (symlinkJoin {
+        name = "emacs-xcursor";
+        paths = [ config.programs.emacs.finalPackage ];
+        nativeBuildInputs = [ makeWrapper ];
+        postBuild = ''
+          rm "$out/bin/emacs"
+          makeWrapper "${config.programs.emacs.finalPackage}/bin/emacs" "$out/bin/emacs" \
+            --run 'if [ "$XDG_CURRENT_DESKTOP" = "KDE" ]; then export XCURSOR_SIZE=42; fi'
+        '';
+      }))
     ];
 
     stateVersion = "25.05";
@@ -43,6 +58,7 @@
     };
     editors = {
       emacs = {
+        package = pkgs.emacs;
         enable = true;
         useSymlink = true;
       };
