@@ -145,45 +145,58 @@ I don't want quick Emacs customizations to show up in the init file. So we can a
 
 ** Config
 
-First, let's put extra emacs files into the =.emacs.d= directory, namely auto-saves, backups, and lockfiles. Redirecting lockfiles keeps =.#= symlinks out of Git and Nix flake directories. Then we can enable =save-place-mode= which will keep its history in =.emacs.d=, add a few runtime performance defaults (larger process output buffer for LSPs, =global-so-long-mode= for minified files, and left-to-right bidi settings), and set project/compilation defaults.
+This is the structure for all of the basic Emacs settings. The details of each section are filled out below.
 
-:NOTE:
-The Nix configuration should make sure that the auto-saves, backups, and lockfiles directories exist. Otherwise saves or lockfiles can fail.
-:END:
-
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp :noweb yes
   (use-package emacs
     :custom
-    (recentf-mode t)
-    (save-place-mode t)
-    (global-so-long-mode t)
-    (read-process-output-max (* 1024 1024))
-    (bidi-inhibit-bpa t)
-    (project-vc-extra-root-markers '("flake.nix"))
-    (compilation-scroll-output 'first-error)
+    ;; Editing
+    <<editing-basics>>
+    ;; Save files
+    <<save-files-custom>>
+    ;; Performance
+    <<performance-custom>>
+    ;; Minibuffer
+    <<minibuffer-custom>>
+    ;; Tab complete
+    <<tab-complete>>
+    ;; UI
+    <<ui-basics>>
+    ;; Scrolling
+    <<scrolling>>
+    ;; Programming
+    <<programming>>
     :init
-    (setq-default bidi-display-reordering 'left-to-right
-                  bidi-paragraph-direction 'left-to-right)
-    (setq auto-save-file-name-transforms `((".*" "~/.emacs.d/auto-saves/" t))
-          backup-directory-alist         `(("." . "~/.emacs.d/backups/"))
-          lock-file-name-transforms      `((".*" "~/.emacs.d/lockfiles/" t)))
+    ;; Save files
+    <<save-files-init>>
+    ;; Performance
+    <<performance-init>>
     :hook
-    (after-init . which-key-mode))
+    ;; Editing
+    <<editing-basics-hook>>
+    ;; Minibuffer
+    <<minibuffer-hook>>)
 #+end_src
 
 * Editing
 
 ** Basics
 
-The first thing we can set up for the editing experience is to leverage project EditorConfig settings. This is something that's available with Emacs 30, and can be set with a custom variable. Additionally, it would be nice to auto-revery buffers when things change on disk.
+The first thing we can set up for the editing experience is to leverage project EditorConfig settings. This is something that's available with Emacs 30, and can be set with a custom variable. Additionally, it would be nice to auto-revert buffers when things change on disk.
 
-#+begin_src emacs-lisp
-  (use-package emacs
-    :custom
-    (fill-column 78)
-    (editorconfig-mode t)
-    (global-auto-revert-non-file-buffers t)
-    (global-auto-revert-mode t))
+#+name: editing-basics
+#+begin_src emacs-lisp :cache no :tangle no
+  (fill-column 78)
+  (editorconfig-mode t)
+  (global-auto-revert-non-file-buffers t)
+  (global-auto-revert-mode t)
+#+end_src
+
+And we enable =which-key-mode= to make finding the key chords easier for complex chains.
+
+#+name: editing-basics-hook
+#+begin_src emacs-lisp :cache no :tangle no
+  (after-init . which-key-mode)
 #+end_src
 
 Next, we can use =expand-region= so that we can select things in strings, or parenthesis, etc.
@@ -202,6 +215,41 @@ Finally, =multiple-cursors= allows for quick selection and edit at once
     ("C->"          . mc/mark-next-like-this)
     ("C-<"          . mc/mark-previous-like-this)
     ("C-c C-<"      . mc/mark-all-like-this))
+#+end_src
+
+** Save files
+
+Emacs has all sorts of files it can add to your filesystem like lockfiles, auto-saves, and backups. I want all of those to go in my =.emacs.d= directory and out of places like Git repos and Nix flake directories.
+
+#+name: save-files-custom
+#+begin_src emacs-lisp :cache no :tangle no
+  (recentf-mode t)
+  (save-place-mode t)
+#+end_src
+
+#+name: save-files-init
+#+begin_src emacs-lisp :cache no :tangle no
+  (setq auto-save-file-name-transforms `((".*" "~/.emacs.d/auto-saves/" t))
+        backup-directory-alist         `(("." . "~/.emacs.d/backups/"))
+        lock-file-name-transforms      `((".*" "~/.emacs.d/lockfiles/" t)))
+#+end_src
+
+:NOTE:
+The Nix configuration should make sure that the auto-saves, backups, and lockfiles directories exist. Otherwise saves or lockfiles can fail.
+:END:
+
+And finally, a little session management. This should automatically save and restore sessions (including frame size/position in standalone GUI), and is enabled for GUI and daemon sessions so standalone terminal Emacs starts clean.
+
+#+begin_src emacs-lisp
+  (use-package desktop
+    :if (or (display-graphic-p) (daemonp))
+    :init
+    (desktop-save-mode 1)
+    :custom
+    (desktop-save t)
+    (desktop-load-locked-desktop 'check-pid)
+    (desktop-path (list user-emacs-directory))
+    (desktop-base-file-name "emacs.desktop"))
 #+end_src
 
 ** Clipboard
@@ -233,6 +281,23 @@ When running in a terminal on [[https://wayland.freedesktop.org/][Wayland]] or X
 #+begin_src emacs-lisp
   (use-package evil
     :commands (evil-mode))
+#+end_src
+
+** Performance
+
+There are some tweaks we can also do to help performance. We can make the process output buffer for LSPs larger, disabling things for really long lines (often from minified web asset files), and making explicit LTR bidi settings.
+
+#+name: performance-custom
+#+begin_src emacs-lisp :cache no :tangle no
+  (read-process-output-max (* 1024 1024))
+  (global-so-long-mode t)
+  (bidi-inhibit-bpa t)
+#+end_src
+
+#+name: performance-init
+#+begin_src emacs-lisp :cache no :tangle no
+  (setq-default bidi-display-reordering 'left-to-right
+                bidi-paragraph-direction 'left-to-right)
 #+end_src
 
 * Completions
@@ -308,15 +373,21 @@ The vertico docs also recommend the following configs
                                 (string-replace "[ \t]*" "" crm-separator)
                                 (car args))
                         (cdr args)))))
-
-  ;; Do not allow the cursor in the minibuffer prompt
-  (use-package emacs
-    :custom
-    (minibuffer-prompt-properties
-     '(read-only t cursor-intangible t face minibuffer-prompt))
-    :hook
-    (minibuffer-setup-hook . cursor-intangible-mode))
 #+end_src
+
+And then we want to disable the cursor in the minibuffer prompt in the basic emacs settings.
+
+#+name: minibuffer-custom
+#+begin_src emacs-lisp :cache no :tangle no
+  (minibuffer-prompt-properties
+   '(read-only t cursor-intangible t face minibuffer-prompt))
+#+end_src
+
+#+name: minibuffer-hook
+#+begin_src emacs-lisp :cache no :tangle no
+  (minibuffer-setup-hook . cursor-intangible-mode)
+#+end_src
+
 
 *** Marginalia
 
@@ -445,11 +516,10 @@ Then we can join embark and consult together
 
 In the regular Emacs config, we can make the =<TAB>= key trigger an autocomplete.
 
-#+begin_src emacs-lisp
-  (use-package emacs
-    :custom
-    (tab-always-indent 'complete)
-    (text-mode-ispell-word-completion nil))
+#+name: tab-complete
+#+begin_src emacs-lisp :cache no :tangle no
+  (tab-always-indent 'complete)
+  (text-mode-ispell-word-completion nil)
 #+end_src
 
 =corfu= can also use =orderless=, and since it's configured above, there isn't anything to worry about here.
@@ -499,19 +569,18 @@ This is all of the UI tweaks - outside of themeing. The theme config happens ear
 
 Some basic emacs stuff to add/remove UI to emacs.
 
-#+begin_src emacs-lisp
-  (use-package emacs
-    :custom
-    (display-line-numbers-grow-only t)
-    (display-line-numbers-type 'relative)
-    (display-line-numbers-width 3)
-    (confirm-kill-emacs 'y-or-n-p) ; Less typing when quitting
-    (column-number-mode t)
-    (global-display-line-numbers-mode +1)
-    (global-hl-line-mode t)
-    (global-visual-line-mode t)
-    (ring-bell-function 'ignore)
-    (winner-mode t))
+#+name: ui-basics
+#+begin_src emacs-lisp :cache no :tangle no
+  (display-line-numbers-grow-only t)
+  (display-line-numbers-type 'relative)
+  (display-line-numbers-width 3)
+  (confirm-kill-emacs 'y-or-n-p) ; Less typing when quitting
+  (column-number-mode t)
+  (global-display-line-numbers-mode +1)
+  (global-hl-line-mode t)
+  (global-visual-line-mode t)
+  (ring-bell-function 'ignore)
+  (winner-mode t)
 #+end_src
 
 And let's highlight all the things
@@ -521,22 +590,6 @@ And let's highlight all the things
     :custom
     (treesit-enabled-modes t)
     (treesit-font-lock-level 4))
-#+end_src
-
-And finally, a little session management. This should automatically save and restore sessions (including frame size/position in standalone GUI), and is enabled for GUI and daemon sessions so standalone terminal Emacs starts clean.
-
-Some custom options added are there to store the desktop file in the Emacs directory, to avoid cluttering projects. This also loads the desktop even if a previous lockfile exists, like after a crash.
-
-#+begin_src emacs-lisp
-  (use-package desktop
-    :if (or (display-graphic-p) (daemonp))
-    :init
-    (desktop-save-mode 1)
-    :custom
-    (desktop-save t)
-    (desktop-load-locked-desktop 'check-pid)
-    (desktop-path (list user-emacs-directory))
-    (desktop-base-file-name "emacs.desktop"))
 #+end_src
 
 ** Diffs
@@ -636,18 +689,19 @@ I like ligatures. In GUI and daemon sessions, enable them lazily when entering p
 
 We could rely on the scrollbars provided by Emacs, but for whatever reason, I want to have more fun - and =nyan-mode= does that. It doesn't auto activate, but it's there! Also, scrolling is a little stiff by default, so we can enable pixel-level scrolling for a bit of smoothness.
 
-#+begin_src emacs-lisp
-  (use-package emacs
-    :custom
-    (mouse-wheel-scroll-amount
-     '(3
-       ((shift) . hscroll)
-       ((meta))
-       ((control meta) . global-text-scale)
-       ((control) . text-scale)))
-    (fast-but-imprecise-scrolling t)
-    (scroll-conservatively 101))
+#+name: scrolling
+#+begin_src emacs-lisp :cache no :tangle no
+  (mouse-wheel-scroll-amount
+   '(3
+     ((shift) . hscroll)
+     ((meta))
+     ((control meta) . global-text-scale)
+     ((control) . text-scale)))
+  (fast-but-imprecise-scrolling t)
+  (scroll-conservatively 101)
+#+end_src
 
+#+begin_src emacs-lisp
   ;; TODO(pope): Re-consider enabling `ultra-scroll' on Linux `emacs-pgtk'
   ;; (Wayland trackpads) instead of gating only to macOS.
   (use-package ultra-scroll
@@ -731,7 +785,7 @@ On the UI side, I use =dired-hide-details-mode= so that I'm just looking at the 
 
 * Programming
 
-Lastly, let's add support for programming languages. =nix-mode= (and one with treesit) and =zig-mode= (and also with treesit) are installed through Nix and have auto-loads configured. So there isn't anything that we need to do here. The goal with installing =-mode= and =-ts-mode= packages is to use ts version as the main major mode, but still use features from the normal mode.
+Let's add support for programming languages. =nix-mode= (and one with treesit) and =zig-mode= (and also with treesit) are installed through Nix and have auto-loads configured. So there isn't anything that we need to do here. The goal with installing =-mode= and =-ts-mode= packages is to use ts version as the main major mode, but still use features from the normal mode.
 
 Speaking of treesit and treesitter, Emacs 31's =treesit-enabled-modes= (set to =t= above) automatically maps all built-in major modes to their =-ts-mode= equivalents (including =bash=, =c=, =c++=, =cmake=, =css=, =go=, =java=, =js=, =json=, =python=, =ruby=, =rust=, =toml=, =typescript=, and =yaml=). We only need explicit remaps for third-party modes not built into Emacs, plus =~/.emacs.d/tree-sitter= ahead of Nix's load path for rare manual grammar overrides.
 
@@ -837,9 +891,17 @@ TODO(pope): Consider switching from =direnv= to an alternative like =envrc= so e
     :custom (direnv-mode t))
 #+end_src
 
-** Ansi Colors in Compilation
+** Project & Compilation
 
-Using the =compile= (or better yet, =project-compile=) command is really handy for running and re-running compilation of code or just a one-off command. But one thing that can suck is that ansi colors from some commands show up as escape characters in that buffer. Well, =ansi-colors= to the rescue
+=compile= and =project-compile= are very handy ways to execute a build process, or any bit of code really.  There are two quick settings I like to add. The first is to have the compile buffer scroll with the output, but only stopping once an error is picked up. The second is to recognize =flake.nix= as a project file since I use Nix.
+
+#+name: programming
+#+begin_src emacs-lisp :cache no :tangle no
+  (compilation-scroll-output 'first-error)
+  (project-vc-extra-root-markers '("flake.nix"))
+#+end_src
+
+One thing that can suck with the compile buffer is that ansi colors from some commands show up as escape characters in that buffer. Well, =ansi-colors= to the rescue
 
 #+begin_src emacs-lisp
   (use-package ansi-color

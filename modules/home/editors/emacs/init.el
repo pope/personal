@@ -23,28 +23,60 @@
 
 (use-package emacs
   :custom
-  (recentf-mode t)
-  (save-place-mode t)
-  (global-so-long-mode t)
-  (read-process-output-max (* 1024 1024))
-  (bidi-inhibit-bpa t)
-  (project-vc-extra-root-markers '("flake.nix"))
-  (compilation-scroll-output 'first-error)
-  :init
-  (setq-default bidi-display-reordering 'left-to-right
-                bidi-paragraph-direction 'left-to-right)
-  (setq auto-save-file-name-transforms `((".*" "~/.emacs.d/auto-saves/" t))
-        backup-directory-alist         `(("." . "~/.emacs.d/backups/"))
-        lock-file-name-transforms      `((".*" "~/.emacs.d/lockfiles/" t)))
-  :hook
-  (after-init . which-key-mode))
-
-(use-package emacs
-  :custom
+  ;; Editing
   (fill-column 78)
   (editorconfig-mode t)
   (global-auto-revert-non-file-buffers t)
-  (global-auto-revert-mode t))
+  (global-auto-revert-mode t)
+  ;; Save files
+  (recentf-mode t)
+  (save-place-mode t)
+  ;; Performance
+  (read-process-output-max (* 1024 1024))
+  (global-so-long-mode t)
+  (bidi-inhibit-bpa t)
+  ;; Minibuffer
+  (minibuffer-prompt-properties
+   '(read-only t cursor-intangible t face minibuffer-prompt))
+  ;; Tab complete
+  (tab-always-indent 'complete)
+  (text-mode-ispell-word-completion nil)
+  ;; UI
+  (display-line-numbers-grow-only t)
+  (display-line-numbers-type 'relative)
+  (display-line-numbers-width 3)
+  (confirm-kill-emacs 'y-or-n-p) ; Less typing when quitting
+  (column-number-mode t)
+  (global-display-line-numbers-mode +1)
+  (global-hl-line-mode t)
+  (global-visual-line-mode t)
+  (ring-bell-function 'ignore)
+  (winner-mode t)
+  ;; Scrolling
+  (mouse-wheel-scroll-amount
+   '(3
+     ((shift) . hscroll)
+     ((meta))
+     ((control meta) . global-text-scale)
+     ((control) . text-scale)))
+  (fast-but-imprecise-scrolling t)
+  (scroll-conservatively 101)
+  ;; Programming
+  (compilation-scroll-output 'first-error)
+  (project-vc-extra-root-markers '("flake.nix"))
+  :init
+  ;; Save files
+  (setq auto-save-file-name-transforms `((".*" "~/.emacs.d/auto-saves/" t))
+        backup-directory-alist         `(("." . "~/.emacs.d/backups/"))
+        lock-file-name-transforms      `((".*" "~/.emacs.d/lockfiles/" t)))
+  ;; Performance
+  (setq-default bidi-display-reordering 'left-to-right
+                bidi-paragraph-direction 'left-to-right)
+  :hook
+  ;; Editing
+  (after-init . which-key-mode)
+  ;; Minibuffer
+  (minibuffer-setup-hook . cursor-intangible-mode))
 
 (use-package expand-region
   :bind ("M-SPC" . er/expand-region))
@@ -55,6 +87,16 @@
   ("C->"          . mc/mark-next-like-this)
   ("C-<"          . mc/mark-previous-like-this)
   ("C-c C-<"      . mc/mark-all-like-this))
+
+(use-package desktop
+  :if (or (display-graphic-p) (daemonp))
+  :init
+  (desktop-save-mode 1)
+  :custom
+  (desktop-save t)
+  (desktop-load-locked-desktop 'check-pid)
+  (desktop-path (list user-emacs-directory))
+  (desktop-base-file-name "emacs.desktop"))
 
 (use-package xclip
   :if (and (not (display-graphic-p))
@@ -119,14 +161,6 @@
                               (string-replace "[ \t]*" "" crm-separator)
                               (car args))
                       (cdr args)))))
-
-;; Do not allow the cursor in the minibuffer prompt
-(use-package emacs
-  :custom
-  (minibuffer-prompt-properties
-   '(read-only t cursor-intangible t face minibuffer-prompt))
-  :hook
-  (minibuffer-setup-hook . cursor-intangible-mode))
 
 (use-package marginalia
   :demand t
@@ -201,11 +235,6 @@
   (corfu-history-mode 1)
   (corfu-popupinfo-mode 1))
 
-(use-package emacs
-  :custom
-  (tab-always-indent 'complete)
-  (text-mode-ispell-word-completion nil))
-
 (use-package cape
   :bind ("C-c p" . cape-prefix-map)
   :init
@@ -231,33 +260,10 @@
   (add-hook 'completion-preview-inhibit-functions
             (lambda () (bound-and-true-p completion-in-region-mode))))
 
-(use-package emacs
-  :custom
-  (display-line-numbers-grow-only t)
-  (display-line-numbers-type 'relative)
-  (display-line-numbers-width 3)
-  (confirm-kill-emacs 'y-or-n-p) ; Less typing when quitting
-  (column-number-mode t)
-  (global-display-line-numbers-mode +1)
-  (global-hl-line-mode t)
-  (global-visual-line-mode t)
-  (ring-bell-function 'ignore)
-  (winner-mode t))
-
 (use-package treesit
   :custom
   (treesit-enabled-modes t)
   (treesit-font-lock-level 4))
-
-(use-package desktop
-  :if (or (display-graphic-p) (daemonp))
-  :init
-  (desktop-save-mode 1)
-  :custom
-  (desktop-save t)
-  (desktop-load-locked-desktop 'check-pid)
-  (desktop-path (list user-emacs-directory))
-  (desktop-base-file-name "emacs.desktop"))
 
 (defun pope--enable-diff-hl ()
   "Enable `global-diff-hl-mode' on the first visited file."
@@ -329,17 +335,6 @@
      "##" "#(" "#?" "#_" "%%" ".=" ".-" ".." ".?" "+>" "++" "?:"
      "?=" "?." "??" ";;" "/*" "/=" "/>" "//" "__" "(*" "*)"
      "\\\\" "://")))
-
-(use-package emacs
-  :custom
-  (mouse-wheel-scroll-amount
-   '(3
-     ((shift) . hscroll)
-     ((meta))
-     ((control meta) . global-text-scale)
-     ((control) . text-scale)))
-  (fast-but-imprecise-scrolling t)
-  (scroll-conservatively 101))
 
 ;; TODO(pope): Re-consider enabling `ultra-scroll' on Linux `emacs-pgtk'
 ;; (Wayland trackpads) instead of gating only to macOS.
