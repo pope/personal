@@ -16,6 +16,10 @@ While Emacs can run in server-mode, I still want the editor to load as quickly a
 
 In order to use changes in this file, use =M-x org-babel-tangle= to export the elisp in here to the =early-init.el= and =init.el= files.
 
+:NOTE:
+I use =noweb= - a feature of =org-tangle= that does the replacement for values inside of the brackets, referenced by name. Each reference has a =:cache no= so that the expression isn't evaluated - and thus substituted right in.
+:END:
+
 * Early Init
 :PROPERTIES:
 :header-args:emacs-lisp+: :tangle ./early-init.el
@@ -359,11 +363,13 @@ The vertico docs also recommend the following configs
 
 [[https://github.com/oantolin/embark][Embark]] provides mini-buffer actions for a target point.
 
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp :noweb yes
   (use-package embark
     :bind (("C-."    . embark-act)       ;; pick some comfortable binding
            ("C-;"    . embark-dwim)      ;; good alternative: M-.
-           ("C-h B"  . embark-bindings)) ;; alternative for `describe-bindings'
+           ("C-h B"  . embark-bindings)  ;; alternative for `describe-bindings'
+           :map embark-identifier-map
+           ("%" . query-replace))
     :init
     ;; Optionally replace the key help with a completing-read interface
     (setq prefix-help-command #'embark-prefix-help-command)
@@ -372,7 +378,43 @@ The vertico docs also recommend the following configs
     (add-to-list 'display-buffer-alist
                  '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
                    nil
-                   (window-parameters (mode-line-format . none)))))
+                   (window-parameters (mode-line-format . none))))
+    <<embark-eglot>>)
+#+end_src
+
+**** Eglot actions
+
+I want =eglot-rename= (=R=) and =eglot-code-actions= (=c=) available when running =embark-act= on an identifier, but only in buffers managed by Eglot.
+
+A few quirks shaped this setup:
+  - I bind them inside =with-eval-after-load 'eglot= instead of =:bind= so =use-package= does not generate bogus autoloads pointing to =embark=.
+  - =eglot-rename= needs =embark--allow-edit= so Embark lets me edit the old name instead of renaming the symbol to itself.
+  - =eglot-code-actions= needs =embark--ignore-target= so Embark does not pre-fill the action picker with the identifier.
+  - I use a derived keymap with a buffer-local =embark-keymap-alist= entry instead of a =menu-item= filter, because Embark prints =menu-item= literally in its prompt.
+  - A quick pass over =(buffer-list)= applies the map to Eglot buffers that opened before Embark loaded.
+
+#+name: embark-eglot
+#+begin_src emacs-lisp :cache no :tangle no
+  (with-eval-after-load 'eglot
+    (defvar-keymap pope--embark-eglot-identifier-map
+      :parent embark-identifier-map
+      "R" #'eglot-rename
+      "c" #'eglot-code-actions)
+    (push #'embark--allow-edit
+          (alist-get #'eglot-rename embark-target-injection-hooks))
+    (push #'embark--ignore-target
+          (alist-get #'eglot-code-actions embark-target-injection-hooks))
+    (let ((setup (lambda ()
+                   (if (eglot-managed-p)
+                       (setq-local embark-keymap-alist
+                                   (cons '(identifier . pope--embark-eglot-identifier-map)
+                                         (default-value 'embark-keymap-alist)))
+                     (kill-local-variable 'embark-keymap-alist)))))
+      (add-hook 'eglot-managed-mode-hook setup)
+      (dolist (buf (buffer-list))
+        (with-current-buffer buf
+          (when (eglot-managed-p)
+            (funcall setup))))))
 #+end_src
 
 Then we can join embark and consult together
@@ -864,10 +906,6 @@ For any =set-face-attribute= calls that we add below, we are going to capture th
   (add-hook 'enable-theme-functions #'pope-set-document-faces)
   (pope-set-document-faces)
 #+end_src
-
-:NOTE:
-=noweb= is a feature of =org-tangle= that does the replacement for values inside of the backets, referenced by name. Each reference has a =:cache no= so that the expression isn't evaluated - and thus substituted right in.
-:END:
 
 With that out of the way, we can get to our modes.
 

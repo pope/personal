@@ -154,7 +154,9 @@
 (use-package embark
   :bind (("C-."    . embark-act)       ;; pick some comfortable binding
          ("C-;"    . embark-dwim)      ;; good alternative: M-.
-         ("C-h B"  . embark-bindings)) ;; alternative for `describe-bindings'
+         ("C-h B"  . embark-bindings)  ;; alternative for `describe-bindings'
+         :map embark-identifier-map
+         ("%" . query-replace))
   :init
   ;; Optionally replace the key help with a completing-read interface
   (setq prefix-help-command #'embark-prefix-help-command)
@@ -163,7 +165,27 @@
   (add-to-list 'display-buffer-alist
                '("\\`\\*Embark Collect \\(Live\\|Completions\\)\\*"
                  nil
-                 (window-parameters (mode-line-format . none)))))
+                 (window-parameters (mode-line-format . none))))
+  (with-eval-after-load 'eglot
+    (defvar-keymap pope--embark-eglot-identifier-map
+      :parent embark-identifier-map
+      "R" #'eglot-rename
+      "c" #'eglot-code-actions)
+    (push #'embark--allow-edit
+          (alist-get #'eglot-rename embark-target-injection-hooks))
+    (push #'embark--ignore-target
+          (alist-get #'eglot-code-actions embark-target-injection-hooks))
+    (let ((setup (lambda ()
+                   (if (eglot-managed-p)
+                       (setq-local embark-keymap-alist
+                                   (cons '(identifier . pope--embark-eglot-identifier-map)
+                                         (default-value 'embark-keymap-alist)))
+                     (kill-local-variable 'embark-keymap-alist)))))
+      (add-hook 'eglot-managed-mode-hook setup)
+      (dolist (buf (buffer-list))
+        (with-current-buffer buf
+          (when (eglot-managed-p)
+            (funcall setup)))))))
 
 (use-package embark-consult
   :after (embark consult))
