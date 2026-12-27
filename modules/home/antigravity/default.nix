@@ -10,13 +10,25 @@ let
   cfg = config.my.home.antigravity;
   inherit (pkgs.stdenv.hostPlatform) system;
 
-  # Auto-discover skill/plugin subdirectories placed in ./skills/ and ./plugins/.
+  # Auto-discover skill/plugin subdirectories placed in ./skills/ and ./plugins/,
+  # excluding Python bytecode caches from local script runs.
   discoverDirs =
     dir:
     if builtins.pathExists dir then
-      lib.mapAttrs (name: _: dir + "/${name}") (
-        lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir)
-      )
+      lib.mapAttrs (
+        name: _:
+        lib.cleanSourceWith {
+          src = dir + "/${name}";
+          filter =
+            path: type:
+            let
+              base = baseNameOf path;
+            in
+            !(type == "directory" && base == "__pycache__")
+            && !(lib.hasSuffix ".pyc" base)
+            && !(lib.hasSuffix ".pyo" base);
+        }
+      ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir dir))
     else
       { };
 
