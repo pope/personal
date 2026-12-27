@@ -41,7 +41,6 @@ let
       email_to = "";
       enable_https = false;
       host = "0.0.0.0";
-      html_login = true;
       https_cert = null;
       https_key = null;
       inet_exposure = "api+web (locally no auth)";

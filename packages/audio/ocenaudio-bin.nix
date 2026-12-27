@@ -6,16 +6,17 @@
   writeShellApplication,
   curl,
   gnused,
-  nix-update,
+  jq,
+  nix,
 }:
 
 stdenvNoCC.mkDerivation rec {
   pname = "ocenaudio-bin";
-  version = "3.22.4";
+  version = "3.22.5";
 
   src = fetchurl {
     url = "https://www.ocenaudio.com/downloads/index.php/ocenaudio_universal.dmg?version=v${version}";
-    hash = "sha256-Caz0TnMEi6m0cFve6z3Ni0CspuwWe6HzgrQEhZklTs8=";
+    hash = "sha256-W7MXD+ilP4ib61Da1INyd1y/4/JlUUeY2RsMY040QGQ=";
   };
 
   sourceRoot = ".";
@@ -42,7 +43,8 @@ stdenvNoCC.mkDerivation rec {
     runtimeInputs = [
       curl
       gnused
-      nix-update
+      jq
+      nix
     ];
     text = ''
       html=$(curl -fsSL https://www.ocenaudio.com/changelog)
@@ -51,7 +53,13 @@ stdenvNoCC.mkDerivation rec {
         echo "Failed to determine latest ocenaudio version" >&2
         exit 1
       fi
-      exec nix-update --flake --system aarch64-darwin --version="$latest_version" ocenaudio-bin
+      url="https://www.ocenaudio.com/downloads/index.php/ocenaudio_universal.dmg?version=v''${latest_version}"
+      hash=$(nix store prefetch-file --json --hash-type sha256 "$url" | jq -r .hash)
+      file="packages/audio/ocenaudio-bin.nix"
+      sed -i \
+        -e "s|version = \"[^\"]*\";|version = \"$latest_version\";|" \
+        -e "s|hash = \"[^\"]*\";|hash = \"$hash\";|" \
+        "$file"
     '';
   });
 

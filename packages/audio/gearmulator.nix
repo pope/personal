@@ -24,14 +24,14 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "gearmulator";
-  version = "2.2.30";
+  version = "2.2.32";
 
   src = fetchFromGitHub {
     owner = "dsp56300";
     repo = "gearmulator";
     tag = finalAttrs.version;
     fetchSubmodules = true;
-    hash = "sha256-DOOotwOmcxNuEj7R/wUyI8BosWuYO8jyDNaSzXmi+3I=";
+    hash = "sha256-9HtgPsG2xM7WdqyxVQrrsLC6f4rkMam0xhiEmtuNXqA=";
   };
 
   nativeBuildInputs = [
@@ -39,6 +39,12 @@ stdenv.mkDerivation (finalAttrs: {
     ninja
     pkg-config
   ];
+
+  # TODO(pope): Remove once upstream adds #include <cstdint> to novaModMatrix.h.
+  postPatch = ''
+    substituteInPlace source/nova/novaJucePlugin/novaModMatrix.h \
+      --replace-fail '#include "baseLib/event.h"' $'#include <cstdint>\n#include "baseLib/event.h"'
+  '';
 
   buildInputs = [
     alsa-lib

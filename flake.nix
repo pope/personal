@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/release-26.05";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/release-26.11";
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -103,7 +103,15 @@
             deadnix.enable = true;
             mdformat = {
               enable = true;
-              plugins = ps: [ ps.mdformat-frontmatter ];
+              # TODO(pope): Remove once mdformat-frontmatter allows flit_core >= 4 in nixpkgs/nixos-unstable.
+              plugins = ps: [
+                (ps.mdformat-frontmatter.overridePythonAttrs (old: {
+                  postPatch = (old.postPatch or "") + ''
+                    substituteInPlace pyproject.toml \
+                      --replace-fail 'flit_core >=2,<4' 'flit_core >=2'
+                  '';
+                }))
+              ];
             };
             nixfmt.enable = true;
             statix.enable = true;

@@ -52,9 +52,9 @@
 }:
 
 let
-  version = "2.0.101989";
-  url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.101989/full.distro";
-  hash = "sha256-jbN3ewAq93Li1iQM5hy4NgpSqy872LoujK7tUeOGKm4=";
+  version = "2.0.102204";
+  url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/2.0.102204/full.distro";
+  hash = "sha256-XAfeyagvi1UQsdkOlftxzgU7LABnoKeyPztHaPYBpGs=";
 
   # Phoenix 2.0.100825+ stopped bundling hicolor icons in full.distro.
   fallbackIcon = fetchurl {
