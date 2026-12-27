@@ -93,6 +93,7 @@ in
         epkgs:
         (with epkgs; [
           agent-shell
+          base16-theme
           cape
           catppuccin-theme
           clipetty
