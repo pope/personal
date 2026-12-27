@@ -198,7 +198,7 @@ in
                     chart = true;
                     refreshInterval = 5000;
                     url = "http://localhost:${port}";
-                    version = 4;
+                    version = 5;
                   };
                 };
               }
