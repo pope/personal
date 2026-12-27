@@ -47,10 +47,7 @@ in
       };
     };
 
-    networking = {
-      enableIPv6 = false;
-      networkmanager.enable = true;
-    };
+    networking.networkmanager.enable = true;
 
     time.timeZone = "America/Los_Angeles";
 
