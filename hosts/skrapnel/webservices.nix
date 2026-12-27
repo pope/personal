@@ -56,7 +56,7 @@ in
       enable = true;
       virtualHosts."${tailscaleHost}".extraConfig = ''
         encode
-        reverse_proxy localhost:8082
+        reverse_proxy 127.0.0.1:8082
 
       ''
       + (lib.strings.concatMapStrings
@@ -65,7 +65,7 @@ in
           ''
             redir /${service} /${service}/
             handle /${service}/* {
-              reverse_proxy localhost:${toString port}
+              reverse_proxy 127.0.0.1:${toString port}
             }
           ''
         )
@@ -107,13 +107,10 @@ in
           [
             "localhost"
             "127.0.0.1"
-            config.networking.hostName
-            "${config.networking.hostName}.lan"
-            "${config.networking.hostName}.local"
           ]
         )
         + ",${tailscaleHost}";
-      openFirewall = true;
+      openFirewall = false;
       settings = {
         title = "Skrapnel Homepage";
         background = {
@@ -265,7 +262,7 @@ in
 
     syncthing = {
       enable = true;
-      guiAddress = "0.0.0.0:8384";
+      guiAddress = "127.0.0.1:8384";
       guiPasswordFile = config.sops.secrets.syncthing-password.path;
       openDefaultPorts = true;
       settings = {
@@ -318,5 +315,8 @@ in
   };
   sops.secrets.cache-priv-key = { };
 
-  systemd.services.tailscaled.environment.TS_PERMIT_CERT_UID = config.services.caddy.user;
+  systemd.services = {
+    homepage-dashboard.environment.HOSTNAME = "127.0.0.1";
+    tailscaled.environment.TS_PERMIT_CERT_UID = config.services.caddy.user;
+  };
 }

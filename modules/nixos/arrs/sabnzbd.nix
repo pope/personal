@@ -40,7 +40,7 @@ let
       email_server = "";
       email_to = "";
       enable_https = false;
-      host = "0.0.0.0";
+      host = "127.0.0.1";
       https_cert = null;
       https_key = null;
       inet_exposure = "api+web (locally no auth)";
@@ -189,7 +189,7 @@ let
       unwanted_extensions = ",";
       unwanted_extensions_mode = 0;
       url_base = "/sabnzbd";
-      verify_xff_header = false;
+      verify_xff_header = true;
       wait_ext_drive = 5;
       wait_for_dfolder = false;
       warn_dupl_jobs = false;
@@ -469,7 +469,6 @@ in
       };
       templates."sabnzbd-secrets.ini" = {
         content = toINI privateSettings;
-        inherit group;
         owner = user;
       };
     };
@@ -479,7 +478,7 @@ in
 
       inherit group user;
       configFile = null;
-      openFirewall = true;
+      openFirewall = false;
       settings = publicSettings;
       secretFiles = [ config.sops.templates."sabnzbd-secrets.ini".path ];
     };

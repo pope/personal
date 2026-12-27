@@ -25,31 +25,35 @@ in
       lidarr = {
         inherit group user;
         enable = true;
-        openFirewall = true; # 8686
+        openFirewall = false; # 8686
+        settings.server.bindaddress = "127.0.0.1";
       };
       prowlarr = {
         enable = true;
-        openFirewall = true; # 9696
+        openFirewall = false; # 9696
+        settings.server.bindaddress = "127.0.0.1";
       };
       radarr = {
         inherit group user;
         enable = true;
-        openFirewall = true; # 7878
+        openFirewall = false; # 7878
+        settings.server.bindaddress = "127.0.0.1";
       };
       readarr = {
         inherit group user;
         enable = false;
-        openFirewall = true; # 8787
+        openFirewall = false; # 8787
       };
       sonarr = {
         inherit group user;
         enable = true;
-        openFirewall = true; # 8989
+        openFirewall = false; # 8989
+        settings.server.bindaddress = "127.0.0.1";
       };
       whisparr = {
         inherit group user;
         enable = false;
-        openFirewall = true; # 6969
+        openFirewall = false; # 6969
       };
     };
 
