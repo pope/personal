@@ -31,6 +31,9 @@ let
   };
 
   tailscaleHost = "${config.networking.hostName}.gumiho-matrix.ts.net";
+  # Second HTTPS port (mnemonic: [0]443 -> 1443) for Resilio Sync, whose WebUI
+  # hardcodes /gui/ and does not support custom subpaths.
+  resilioHttpsPort = 1443;
 
   configToLink =
     { name, service, ... }:
@@ -49,53 +52,61 @@ in
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
     80
     443
+    resilioHttpsPort
   ];
 
   services = {
     caddy = {
       enable = true;
-      virtualHosts."${tailscaleHost}".extraConfig = ''
-        encode
-        reverse_proxy 127.0.0.1:8082
+      virtualHosts = {
+        "${tailscaleHost}".extraConfig = ''
+          encode
+          reverse_proxy 127.0.0.1:${toString config.services.homepage-dashboard.listenPort}
 
-      ''
-      + (lib.strings.concatMapStrings
-        (
-          { service, port, ... }:
-          ''
-            redir /${service} /${service}/
-            handle /${service}/* {
-              reverse_proxy 127.0.0.1:${toString port}
-            }
-          ''
+        ''
+        + (lib.strings.concatMapStrings
+          (
+            { service, port, ... }:
+            ''
+              redir /${service} /${service}/
+              handle /${service}/* {
+                reverse_proxy 127.0.0.1:${toString port}
+              }
+            ''
+          )
+          (
+            arrsConfig
+            ++ [
+              jellyfinConfig
+              sabnzbdConfig
+            ]
+          )
         )
-        (
-          arrsConfig
-          ++ [
-            jellyfinConfig
-            sabnzbdConfig
-          ]
-        )
-      )
-      + ''
+        + ''
 
-        redir /syncthing /syncthing/
-        handle /syncthing/* {
-          uri strip_prefix /syncthing
-          reverse_proxy ${config.services.syncthing.guiAddress}
-        }
+          redir /syncthing /syncthing/
+          handle /syncthing/* {
+            uri strip_prefix /syncthing
+            reverse_proxy ${config.services.syncthing.guiAddress}
+          }
 
-        redir /nix-files /nix-files/
-        handle /nix-files/* {
-          uri strip_prefix /nix-files
-          root * /mnt/Cyberia/nix-files
-          file_server browse
-        }
+          redir /nix-files /nix-files/
+          handle /nix-files/* {
+            uri strip_prefix /nix-files
+            root * /mnt/Cyberia/nix-files
+            file_server browse
+          }
 
-        handle_path /nix-cache/* {
-          reverse_proxy 127.0.0.1:5000
-        }
-      '';
+          handle_path /nix-cache/* {
+            reverse_proxy ${config.services.harmonia.cache.settings.bind}
+          }
+        '';
+
+        "${tailscaleHost}:${toString resilioHttpsPort}".extraConfig = ''
+          encode
+          reverse_proxy 127.0.0.1:${toString config.services.resilio.httpListenPort}
+        '';
+      };
     };
 
     glances.enable = true;
@@ -219,15 +230,11 @@ in
                 };
               }
               {
-                "Resilio Sync" =
-                  let
-                    port = config.services.resilio.httpListenPort;
-                  in
-                  rec {
-                    href = "http://${config.networking.hostName}:${toString port}";
-                    icon = "resiliosync";
-                    siteMonitor = href;
-                  };
+                "Resilio Sync" = rec {
+                  href = "https://${tailscaleHost}:${toString resilioHttpsPort}";
+                  icon = "resiliosync";
+                  siteMonitor = href;
+                };
               }
             ];
         }
@@ -256,7 +263,7 @@ in
     resilio = {
       enable = true;
       enableWebUI = true;
-      httpListenAddr = "0.0.0.0";
+      httpListenAddr = "127.0.0.1";
       httpListenPort = 8383;
     };
 
