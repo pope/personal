@@ -9,31 +9,25 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    networking.firewall = {
-      allowedTCPPorts = [
-        111 # nfs
-        2049 # nfs
-        20048 # mountd
-      ];
-      allowedUDPPorts = [
-        111 # nfs
-        2049 # nfs
-        20048 # mountd
-      ];
-    };
+    networking.firewall.allowedTCPPorts = [
+      2049 # nfs (NFSv4)
+    ];
 
-    services = {
-      nfs.server = {
+    services.nfs = {
+      server = {
         enable = true;
         exports =
           let
             opts = "rw,nohide,insecure,no_subtree_check,root_squash";
           in
           ''
-            /mnt/Cyberia 192.168.86.0/24(${opts}) 100.0.0.0/8(${opts})
+            /mnt/Cyberia 192.168.86.0/24(${opts}) 100.64.0.0/10(${opts})
           '';
       };
-      rpcbind.enable = true;
+      settings.nfsd = {
+        udp = false;
+        vers3 = false;
+      };
     };
   };
 }
