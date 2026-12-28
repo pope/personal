@@ -1,5 +1,4 @@
 {
-  pkgs,
   config,
   lib,
   ...
@@ -11,15 +10,15 @@ in
 {
   options.my.nixos.printing = {
     enable = lib.mkEnableOption "printing system options";
+    ensurePro100.enable = lib.mkEnableOption "declarative IPP Everywhere queue for the Canon PRO-100 (requires the printer to be reachable during boot/switch)";
   };
 
   config = lib.mkIf cfg.enable {
     services = {
-      # For network discovery.
+      # For network discovery of AirPrint / IPP Everywhere printers.
       avahi = {
         enable = true;
         nssmdns4 = true;
-        openFirewall = true;
       };
 
       # Enable CUPS to print documents.
@@ -30,20 +29,14 @@ in
       };
     };
 
-    environment.systemPackages = with pkgs; [
-      canon-cups-ufr2
-      cnijfilter2
-    ];
-
-    hardware.printers = {
+    hardware.printers = lib.mkIf cfg.ensurePro100.enable {
       ensurePrinters = [
         {
           name = "Canon_PRO-100_series";
           description = "Canon PRO 100 series";
           location = "Home";
           deviceUri = "dnssd://Canon%20PRO-100%20series._ipp._tcp.local/?uuid=00000000-0000-1000-8000-60128B82C710";
-          model = "drv:///sample.drv/generic.ppd";
-          # ppdOptions = {};
+          model = "everywhere";
         }
       ];
       ensureDefaultPrinter = "Canon_PRO-100_series";
