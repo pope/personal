@@ -45,7 +45,10 @@
     # without overriding them in the overlay and rebuilding the world.
     withCpuTuning =
       pkg:
-      if prev.stdenv.hostPlatform.isx86 && prev.stdenv.hostPlatform.isLinux then
+      let
+        stdenv = pkg.stdenv or prev.stdenv;
+      in
+      if stdenv.hostPlatform.isx86_64 && stdenv.hostPlatform.isLinux then
         pkg.overrideAttrs (
           oldAttrs:
           let
@@ -67,16 +70,39 @@
 
     withEmacsCpuTuning =
       pkg:
-      if prev.stdenv.hostPlatform.isx86_64 && prev.stdenv.hostPlatform.isLinux then
-        pkg.overrideAttrs (oldAttrs: {
-          NIX_CFLAGS_COMPILE = "-march=x86-64-v3 -mtune=generic -O3";
-          env = (oldAttrs.env or { }) // {
-            BYTE_COMPILE_EXTRA_FLAGS = ''
+      let
+        stdenv = pkg.stdenv or prev.stdenv;
+      in
+      if stdenv.hostPlatform.isx86_64 && stdenv.hostPlatform.isLinux then
+        pkg.overrideAttrs (
+          oldAttrs:
+          let
+            cflags = " -march=x86-64-v3 -mtune=generic -O3";
+            byteCompileFlags = ''
               --eval '(setq native-comp-speed 3)' \
               --eval '(setq native-comp-driver-options '("-march=x86-64-v3" "-mtune=generic" "-O3"))'
             '';
-          };
-        })
+            existingByteCompile = oldAttrs.env.BYTE_COMPILE_EXTRA_FLAGS or "";
+            hasEnvCflags = (oldAttrs ? env) && (oldAttrs.env ? NIX_CFLAGS_COMPILE);
+          in
+          {
+            env =
+              (oldAttrs.env or { })
+              // {
+                BYTE_COMPILE_EXTRA_FLAGS =
+                  if existingByteCompile != "" then
+                    "${existingByteCompile} ${byteCompileFlags}"
+                  else
+                    byteCompileFlags;
+              }
+              // prev.lib.optionalAttrs hasEnvCflags {
+                NIX_CFLAGS_COMPILE = "${oldAttrs.env.NIX_CFLAGS_COMPILE}${cflags}";
+              };
+          }
+          // prev.lib.optionalAttrs (!hasEnvCflags) {
+            NIX_CFLAGS_COMPILE = "${oldAttrs.NIX_CFLAGS_COMPILE or ""}${cflags}";
+          }
+        )
       else
         pkg;
   in
@@ -184,9 +210,11 @@
         inherit tree-sitter-soy;
       }
     );
-    tree-sitter = prev.tree-sitter // {
-      inherit (final.tree-sitter-grammars) allGrammars withPlugins;
-    };
+    tree-sitter = prev.tree-sitter.overrideAttrs (oldAttrs: {
+      passthru = (oldAttrs.passthru or { }) // {
+        inherit (final.tree-sitter-grammars) allGrammars withPlugins;
+      };
+    });
   }
   // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
     gamescope = withCpuTuning prev.gamescope;
@@ -210,12 +238,15 @@
       (self.inputs.ghostty.packages.${prev.stdenv.hostPlatform.system}.default.override {
         enableX11 = false;
       }).overrideAttrs
-        (oldAttrs: {
-          zigBuildFlags =
-            (prev.lib.filter (flag: !(prev.lib.hasPrefix "-Dcpu=" flag)) oldAttrs.zigBuildFlags)
-            ++ [
-              "-Dcpu=x86_64_v3"
-            ];
-        });
+        (
+          oldAttrs:
+          prev.lib.optionalAttrs prev.stdenv.hostPlatform.isx86_64 {
+            zigBuildFlags =
+              (prev.lib.filter (flag: !(prev.lib.hasPrefix "-Dcpu=" flag)) (oldAttrs.zigBuildFlags or [ ]))
+              ++ [
+                "-Dcpu=x86_64_v3"
+              ];
+          }
+        );
   }
 )

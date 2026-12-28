@@ -21,8 +21,6 @@
     ./hardware-configuration.nix
   ];
 
-  nixpkgs.config.rocmTargets = [ "gfx1201" ];
-
   boot = {
     # Bootloader.
     loader = {
@@ -150,7 +148,10 @@
       scx.enable = true;
       preferredOutput = "HDMI-A-2";
     };
-    gpu.amd.enable = true;
+    gpu.amd = {
+      enable = true;
+      rocm.enable = true;
+    };
     keyboards.enable = true;
     nfs.client.enable = true;
     nix = {

@@ -108,7 +108,10 @@
       enable = true;
       steam.enable = true;
     };
-    gpu.amd.enable = true;
+    gpu.amd = {
+      enable = true;
+      rocm.enable = true;
+    };
     keyboards.enable = true;
     ndi.enable = true;
     nfs.client = {
