@@ -1,4 +1,6 @@
 {
+  bash,
+  coreutils,
   findutils,
   imagemagick,
   lib,
@@ -9,7 +11,11 @@
 
 writeShellApplication {
   name = "an-album-cover";
+  runtimeEnv = {
+    PARALLEL_SHELL = lib.getExe bash;
+  };
   runtimeInputs = [
+    coreutils
     findutils
     imagemagick
     opustags
@@ -17,42 +23,63 @@ writeShellApplication {
   ];
   text = # sh
     ''
-      function processDir() {
-        local cover="$1/cover.jpg"
-        local files
+      processDir() {
+        set -euo pipefail
 
-        mapfile -t files < <(find "$1" -maxdepth 1 -name "*.opus")
-        if [[ -z "''${files[*]}" ]]; then
-          exit 0
+        local dir="$1"
+        local cover="$dir/cover.jpg"
+        local -a files
+        local f extracted=0
+
+        mapfile -d "" -t files < <(find "$dir" -maxdepth 1 -type f -name "*.opus" -print0)
+        if (( ''${#files[@]} == 0 )); then
+          return 0
         fi
 
         if [[ -f "$cover" ]]; then
-          >&2 echo "$1: cover art already found. Skipping"
-          exit 0
+          >&2 echo "$dir: cover art already found. Skipping"
+          return 0
         fi
 
-        # Load the album art of the first audio file. We can just re-use that
-        # for everything else
-        >&2 echo "$1: processing"
-        opustags --output-cover - "''${files[0]}" 2>/dev/null \
-          | magick - \
-            -resize 600x600 \
-            -adaptive-sharpen 0x0.5 \
-            -strip \
-            -interlace none \
-            "$cover" 2>/dev/null
+        # Extract album art from the first track that has embedded cover art and
+        # reuse it for the whole directory.
+        >&2 echo "$dir: processing"
+        # Not `local` so Bash 5.3 keeps it in scope when the EXIT trap fires.
+        tmp_cover=$(mktemp --tmpdir="$dir" .cover.XXXXXX.jpg)
+        trap 'rm -f -- "''${tmp_cover:-}"' EXIT
 
-        if [[ ! -f "$cover" ]]; then
-          >&2 echo "$1: No cover art"
-          exit 1
+        for f in "''${files[@]}"; do
+          if opustags --output-cover - -- "$f" 2>/dev/null \
+            | magick '-[0]' \
+              -resize 600x600 \
+              -adaptive-sharpen 0x0.5 \
+              -strip \
+              -interlace none \
+              jpg:- > "$tmp_cover" 2>/dev/null \
+            && [[ -s "$tmp_cover" ]]; then
+            extracted=1
+            break
+          fi
+        done
+
+        if (( extracted == 0 )); then
+          >&2 echo "$dir: No cover art"
+          return 1
         fi
 
-        opustags --set-cover "$cover" -i "''${files[@]}"
-        >&2 echo "$1: finished"
+        chmod --reference="''${files[0]}" -- "$tmp_cover"
+        opustags --set-cover "$tmp_cover" -i -- "''${files[@]}"
+        mv -- "$tmp_cover" "$cover"
+        >&2 echo "$dir: finished"
       }
       export -f processDir
 
-      find "''${1:-$HOME/Music}" -type d -print0 | parallel -0 processDir
+      root="''${1-$HOME/Music}"
+      if [[ "$root" == -* ]]; then
+        root="./$root"
+      fi
+
+      find "$root" -type d -print0 | parallel -0 --max-args 1 processDir
     '';
   meta.platforms = lib.platforms.linux;
 }
