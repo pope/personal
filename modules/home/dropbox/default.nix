@@ -93,6 +93,7 @@ in
       maestral = {
         Unit = {
           Description = "Maestral (Dropbox)";
+          ConditionPathIsMountPoint = "/mnt/Cyberia";
           # Restarts if any option - other than the account_id - changes.
           X-Restart-Triggers = [
             (builtins.hashString "md5" config.sops.templates."maestral.ini".content)

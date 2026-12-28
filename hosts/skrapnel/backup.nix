@@ -7,8 +7,12 @@
       fsType = "ext4";
       options = [
         "rw"
-        "users"
         "noatime"
+        "nodev"
+        "noexec"
+        "nosuid"
+        "nofail"
+        "x-systemd.device-timeout=30s"
       ];
     };
   };
@@ -22,8 +26,14 @@
         coreutils
         findutils
         rsync
+        util-linux
       ];
       script = ''
+        if ! mountpoint -q /mnt/Cyberia || ! mountpoint -q /mnt/Backup; then
+          echo "Required mountpoint (/mnt/Cyberia or /mnt/Backup) is not mounted. Aborting." >&2
+          exit 1
+        fi
+
         LASTBACKUP=$(find /mnt/Backup/ -maxdepth 1 -iname "Cyberia.*" -type d | sort | tail -1)
         BACKUP="/mnt/Backup/Cyberia.$(date -d today +"%Y%m%d")"
 
@@ -45,13 +55,9 @@
           echo "$BACKUP done."
         fi
       '';
-      after = [
-        "mnt-Backup.mount"
-        "mnt-Cyberia.mount"
-      ];
-      wants = [
-        "mnt-Backup.mount"
-        "mnt-Cyberia.mount"
+      unitConfig.RequiresMountsFor = [
+        "/mnt/Backup"
+        "/mnt/Cyberia"
       ];
       serviceConfig.Type = "oneshot";
     };
@@ -59,18 +65,10 @@
     timers.cyberia-backup = {
       description = "Cyberia rsync daily backup timer";
       wantedBy = [ "timers.target" ];
-      partOf = [ "cyberia-backup.service" ];
-      after = [
-        "mnt-Backup.mount"
-        "mnt-Cyberia.mount"
-      ];
-      requires = [
-        "mnt-Backup.mount"
-        "mnt-Cyberia.mount"
-      ];
       timerConfig = {
-        OnBootSec = "5min";
-        OnUnitActiveSec = "6h";
+        # Use OnCalendar instead of OnUnitActiveSec so an initial missing-drive
+        # failure does not leave the oneshot timer permanently elapsed.
+        OnCalendar = "00/6:00:00";
       };
     };
   };

@@ -18,7 +18,7 @@ in
         enable = true;
         exports =
           let
-            opts = "rw,nohide,insecure,no_subtree_check,root_squash";
+            opts = "rw,mp,nohide,insecure,no_subtree_check,root_squash";
           in
           ''
             /mnt/Cyberia 192.168.86.0/24(${opts}) 100.64.0.0/10(${opts})
@@ -29,5 +29,7 @@ in
         vers3 = false;
       };
     };
+
+    systemd.services.nfs-server.unitConfig.RequiresMountsFor = [ "/mnt/Cyberia" ];
   };
 }

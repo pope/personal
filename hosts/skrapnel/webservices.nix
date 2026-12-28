@@ -47,7 +47,10 @@ let
     };
 in
 {
-  my.nixos.arrs.enable = true;
+  my.nixos.arrs = {
+    enable = true;
+    requiresMountsFor = [ "/mnt/Cyberia" ];
+  };
 
   networking.firewall.interfaces."tailscale0".allowedTCPPorts = [
     80
@@ -324,6 +327,9 @@ in
 
   systemd.services = {
     homepage-dashboard.environment.HOSTNAME = "127.0.0.1";
+    jellyfin.unitConfig.RequiresMountsFor = [ "/mnt/Cyberia" ];
+    resilio.unitConfig.RequiresMountsFor = [ "/mnt/Cyberia" ];
+    syncthing.unitConfig.RequiresMountsFor = [ "/mnt/Cyberia" ];
     tailscaled.environment.TS_PERMIT_CERT_UID = config.services.caddy.user;
   };
 }

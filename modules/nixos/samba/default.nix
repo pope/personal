@@ -92,5 +92,9 @@ in
           // shares;
         };
     };
+
+    systemd.services.samba-smbd.unitConfig.RequiresMountsFor = lib.mapAttrsToList (
+      _: share: share.path
+    ) cfg.shares;
   };
 }

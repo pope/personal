@@ -43,8 +43,13 @@
       fsType = "ext4";
       options = [
         "rw"
-        "users"
         "noatime"
+        "nodev"
+        "noexec"
+        "nosuid"
+        "nofail"
+        "x-systemd.before=local-fs.target"
+        "x-systemd.device-timeout=30s"
       ];
     };
   };

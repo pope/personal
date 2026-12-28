@@ -18,6 +18,12 @@ in
       default = "users";
       description = "The user group to use for the servers";
     };
+
+    requiresMountsFor = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Mount paths that media *arr services require before starting";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -68,12 +74,15 @@ in
           "sonarr"
           "whisparr"
         ])
-        (_: {
+        (name: {
           serviceConfig = {
             NoNewPrivileges = true;
             PrivateTmp = true;
             ProtectHome = true;
             RestrictSUIDSGID = true;
+          };
+          unitConfig = lib.mkIf (name != "prowlarr" && cfg.requiresMountsFor != [ ]) {
+            RequiresMountsFor = cfg.requiresMountsFor;
           };
         });
   };

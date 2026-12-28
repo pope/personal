@@ -29,5 +29,12 @@ in
         };
       };
     };
+
+    # Prevent IDrive from starting against an empty /mnt/Cyberia directory if
+    # the external drive is unavailable (since /mnt/Cyberia uses nofail).
+    systemd.services.podman-idrive.unitConfig = {
+      ConditionPathIsMountPoint = "/mnt/Cyberia";
+      RequiresMountsFor = [ "/mnt/Cyberia" ];
+    };
   };
 }
