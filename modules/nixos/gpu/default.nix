@@ -9,7 +9,6 @@
   imports = [
     ./amd.nix
     ./intel.nix
-    ./nvidia.nix
   ];
 
   config = lib.mkIf config.hardware.graphics.enable {

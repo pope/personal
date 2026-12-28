@@ -32,5 +32,5 @@ op read "op://NixOS/Sops Age Keys/keys.txt" -o ~/.config/sops/age/keys.txt
 It's possible to use another machine to do building when trying to update the system.
 
 ```sh
-sudo nixos-rebuild --build-host pope@soundwave.lan switch
+sudo nixos-rebuild --build-host pope@unicron.lan switch
 ```

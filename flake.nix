@@ -188,7 +188,6 @@
     in
     {
       nixosConfigurations = builtins.listToAttrs [
-        (mkNixosSystem { name = "soundwave"; })
         (mkNixosSystem { name = "ravage"; })
         (mkNixosSystem { name = "rumble"; })
         (mkNixosSystem { name = "unicron"; })
@@ -265,7 +264,6 @@
                 statix
                 treefmt
                 update-my-packages
-                wake-up-soundwave
                 wake-up-unicron
               ];
           };
