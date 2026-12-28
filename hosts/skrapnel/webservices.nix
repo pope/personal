@@ -34,6 +34,9 @@ let
   # Second HTTPS port (mnemonic: [0]443 -> 1443) for Resilio Sync, whose WebUI
   # hardcodes /gui/ and does not support custom subpaths.
   resilioHttpsPort = 1443;
+  # Third HTTPS port (mnemonic: 2443) for Owncast, which also expects to live
+  # at the domain root.
+  owncastHttpsPort = 2443;
 
   configToLink =
     { name, service, ... }:
@@ -56,6 +59,7 @@ in
     80
     443
     resilioHttpsPort
+    owncastHttpsPort
   ];
 
   services = {
@@ -108,6 +112,11 @@ in
         "${tailscaleHost}:${toString resilioHttpsPort}".extraConfig = ''
           encode
           reverse_proxy 127.0.0.1:${toString config.services.resilio.httpListenPort}
+        '';
+
+        "${tailscaleHost}:${toString owncastHttpsPort}".extraConfig = ''
+          encode
+          reverse_proxy 127.0.0.1:${toString config.services.owncast.port}
         '';
       };
     };
@@ -239,6 +248,20 @@ in
                   siteMonitor = href;
                 };
               }
+              {
+                "Owncast" = rec {
+                  href = "https://${tailscaleHost}:${toString owncastHttpsPort}/";
+                  icon = "owncast";
+                  siteMonitor = href;
+                };
+              }
+              {
+                "Owncast Admin" = {
+                  href = "https://${tailscaleHost}:${toString owncastHttpsPort}/admin";
+                  icon = "owncast";
+                  siteMonitor = "https://${tailscaleHost}:${toString owncastHttpsPort}/";
+                };
+              }
             ];
         }
       ];
@@ -246,7 +269,8 @@ in
 
     owncast = {
       enable = true;
-      listen = "0.0.0.0";
+      listen = "127.0.0.1";
+      # Opens RTMP port (1935) only when listen == "127.0.0.1".
       openFirewall = true;
       port = 8088;
     };
