@@ -12,32 +12,23 @@
 
   hardware.enableRedistributableFirmware = true;
 
-  boot = {
-    # Bootloader.
-    loader = {
-      grub = {
-        enable = true;
-        device = "/dev/vda";
-        useOSProber = true;
-      };
-    };
-
-    # Using this will enable Wayland. I think the modesetting in the nvidia
-    # hardware config section will do the same. See that for why this is
-    # commented out.
-    # kernelParams = [ "nvidia_drm.modeset=1" ];
+  boot.loader.grub = {
+    enable = true;
+    device = "/dev/vda";
+    useOSProber = true;
   };
 
   networking.hostName = "nixos-testing";
 
   services.xserver.videoDrivers = [
     "qxl"
-    "amdgpu"
+    "modesetting"
   ];
 
   fileSystems."/home/pope/Code/personal" = {
     device = "code_personal";
     fsType = "virtiofs";
+    options = [ "nofail" ];
   };
 
   my.nixos = {
