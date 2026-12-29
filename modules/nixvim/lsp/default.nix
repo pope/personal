@@ -65,9 +65,9 @@
               offsetEncoding = { "utf-8", "utf-16" },
             },
             on_attach = function(client, bufnr)
-              vim.api.nvim_buf_create_user_command(0, "LspClangdSwitchSourceHeader", function()
+              vim.api.nvim_buf_create_user_command(bufnr, "LspClangdSwitchSourceHeader", function()
                 local params = vim.lsp.util.make_text_document_params(bufnr)
-                client.request("textDocument/switchSourceHeader", params, function(err, result)
+                client:request("textDocument/switchSourceHeader", params, function(err, result)
                   if err then
                     error(tostring(err))
                   end
@@ -79,10 +79,10 @@
                 end, bufnr)
               end, { desc = "Switch between source/header" })
 
-              vim.api.nvim_buf_create_user_command(0, "LspClangdShowSymbolInfo", function()
+              vim.api.nvim_buf_create_user_command(bufnr, "LspClangdShowSymbolInfo", function()
                 local win = vim.api.nvim_get_current_win()
                 local params = vim.lsp.util.make_position_params(win, client.offset_encoding)
-                client.request("textDocument/symbolInfo", params, function(err, res)
+                client:request("textDocument/symbolInfo", params, function(err, res)
                   if err or #res == 0 then
                     -- Clangd always returns an error, there is not reason to parse it
                     return
@@ -138,7 +138,7 @@
           nixd = {
             cmd = { "nixd" },
             filetypes = { "nix" },
-            root_markers = { "flake.nix", "git" },
+            root_markers = { "flake.nix", ".git" },
             settings = {
               nixd = {
                 nixpkgs = {
@@ -167,7 +167,7 @@
               local root = vim.fs.root(fname, { "composer.json", ".git", ".phpactor.json", ".phpactor.yml" })
 
               -- prefer cwd if root is a descendant
-              on_dir(root and vim.fs.relpath(cwd, root) and cwd)
+              on_dir(root and vim.fs.relpath(cwd, root) and cwd or root)
             end,
           },
           pyright = {
@@ -268,7 +268,13 @@
                   on_dir(cargo_workspace_root or cargo_crate_dir)
                 else
                   vim.schedule(function()
-                    vim.notify(("[rust_analyzer] cmd failed with code %d: %s\n%s"):format(output.code, cmd, output.stderr))
+                    vim.notify(
+                      ("[rust_analyzer] cmd failed with code %d: %s\n%s"):format(
+                        output.code,
+                        table.concat(cmd, " "),
+                        output.stderr
+                      )
+                    )
                   end)
                 end
               end)
@@ -290,13 +296,13 @@
               init_params.initializationOptions = config.settings["rust-analyzer"]
             end,
             on_attach = function(client, bufnr)
-              vim.api.nvim_buf_create_user_command(0, "LspCargoReload", function()
-                client.request("rust-analyzer/reloadWorkspace", nil, function(err)
+              vim.api.nvim_buf_create_user_command(bufnr, "LspCargoReload", function()
+                client:request("rust-analyzer/reloadWorkspace", nil, function(err)
                   if err then
                     error(tostring(err))
                   end
                   vim.notify("Cargo workspace reloaded")
-                end, 0)
+                end, bufnr)
               end, { desc = "Reload current cargo workspace" })
             end,
           },
@@ -355,7 +361,7 @@
                   nilness = true,
                   shadow = true,
                   unusedparams = true,
-                  unusewrites = true,
+                  unusedwrite = true,
                 },
                 gofumpt = true,
                 hints = {
@@ -397,10 +403,10 @@
                 return vim.NIL
               end,
             },
-            on_attach = function(client)
+            on_attach = function(client, bufnr)
               -- ts_ls provides `source.*` code actions that apply to the whole file. These only appear in
               -- `vim.lsp.buf.code_action()` if specified in `context.only`.
-              vim.api.nvim_buf_create_user_command(0, "LspTypescriptSourceAction", function()
+              vim.api.nvim_buf_create_user_command(bufnr, "LspTypescriptSourceAction", function()
                 local source_actions = vim.tbl_filter(function(action)
                   return vim.startswith(action, "source.")
                 end, client.server_capabilities.codeActionProvider.codeActionKinds)
@@ -489,7 +495,7 @@
               end
 
               if client:supports_method("textDocument/inlayHint") then
-                vim.lsp.inlay_hint.enable(true, { bufnr })
+                vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
                 ${rawMapping "Hints toggle" "<leader>ht" # lua
                   ''
                     function()
@@ -511,8 +517,9 @@
               then
                 ${mapping "Format" "<leader>f" "format"}
 
+                vim.api.nvim_clear_autocmds({ group = "lspSave", buffer = bufnr })
                 vim.api.nvim_create_autocmd("BufWritePre", {
-                  group = "lspSave", 
+                  group = "lspSave",
                   buffer = bufnr,
                   callback = function()
                     vim.lsp.buf.format({ bufnr = bufnr, id = client.id, timeout_ms = 1000 })
@@ -520,10 +527,15 @@
                 })
               end
 
-              if client:supports_method("textDocument/implementation") then
-                -- Add additional mappings
+              if client:supports_method("textDocument/definition") then
                 ${mapping "Goto definition" "gd" "definition"}
+              end
+
+              if client:supports_method("textDocument/declaration") then
                 ${mapping "Goto declaration" "gD" "declaration"}
+              end
+
+              if client:supports_method("textDocument/typeDefinition") then
                 ${mapping "Goto type definition" "gtd" "type_definition"}
               end
 
