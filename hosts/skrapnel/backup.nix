@@ -1,5 +1,70 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  backupScript = pkgs.writeShellApplication {
+    name = "cyberia-backup";
+    runtimeInputs = with pkgs; [
+      coreutils
+      rsync
+      util-linux
+    ];
+    text = ''
+      shopt -s nullglob
+
+      if ! mountpoint -q /mnt/Cyberia || ! mountpoint -q /mnt/Backup; then
+        echo "Required mountpoint (/mnt/Cyberia or /mnt/Backup) is not mounted. Aborting." >&2
+        exit 1
+      fi
+
+      today=$(date +"%Y%m%d")
+      cutoff=$(date -d "$today 12:00 7 days ago" +"%Y%m%d")
+      readonly backup="/mnt/Backup/Cyberia.$today"
+      readonly cutoff
+      if [ -d "$backup" ]; then
+        echo "$backup is already backed up. Skipping."
+        exit 0
+      fi
+
+      # Fixed-width YYYYMMDD names sort chronologically in glob order.
+      last_backup=""
+      for snap in /mnt/Backup/Cyberia.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]; do
+        if [ -d "$snap" ] && [ ! -L "$snap" ]; then
+          last_backup="$snap"
+        fi
+      done
+      readonly last_backup
+
+      rsync_args=(-av --exclude=lost+found/)
+      if [ -n "$last_backup" ]; then
+        echo "Backing up $backup using link-dest $last_backup"
+        rsync_args+=(--link-dest="$last_backup")
+      else
+        echo "Backing up $backup (no previous snapshot)"
+      fi
+
+      rsync "''${rsync_args[@]}" /mnt/Cyberia/ "$backup"
+
+      # Prune non-1st/15th snapshots from 7+ days ago so snapshots missed
+      # while skrapnel was offline do not accumulate.
+      for snap in /mnt/Backup/Cyberia.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]; do
+        if [ "$snap" = "$backup" ] || [ ! -d "$snap" ] || [ -L "$snap" ]; then
+          continue
+        fi
+        snap_date="''${snap##*.}"
+        if [[ ! "$snap_date" > "$cutoff" ]]; then
+          if [[ "$snap_date" =~ (01|15)$ ]]; then
+            echo "Keeping $snap (1st/15th snapshot)"
+          else
+            echo "Removing $snap (at or before cutoff $cutoff)"
+            rm -rf -- "$snap"
+          fi
+        fi
+      done
+
+      echo "$backup done."
+    '';
+  };
+in
 {
   fileSystems = {
     "/mnt/Backup" = {
@@ -22,44 +87,14 @@
   systemd = {
     services.cyberia-backup = {
       description = "Cyberia rsync daily backup service";
-      path = with pkgs; [
-        coreutils
-        findutils
-        rsync
-        util-linux
-      ];
-      script = ''
-        if ! mountpoint -q /mnt/Cyberia || ! mountpoint -q /mnt/Backup; then
-          echo "Required mountpoint (/mnt/Cyberia or /mnt/Backup) is not mounted. Aborting." >&2
-          exit 1
-        fi
-
-        LASTBACKUP=$(find /mnt/Backup/ -maxdepth 1 -iname "Cyberia.*" -type d | sort | tail -1)
-        BACKUP="/mnt/Backup/Cyberia.$(date -d today +"%Y%m%d")"
-
-        TO_CLEANUP="/mnt/Backup/Cyberia.$(date -d "7 days ago" +"%Y%m%d")"
-
-        if [ -d "$BACKUP" ]; then
-          echo "$BACKUP is already backed up. Skipping."
-        else
-          echo "Backing up $BACKUP from $LASTBACKUP"
-          rsync -av --exclude=lost+found/ --link-dest="$LASTBACKUP" /mnt/Cyberia/ "$BACKUP"
-          # If the sync succeeds, then clean up the backup 7 days ago, unless
-          # that backup was from the 1st or 15th.
-          if [ $? -eq 0 ] && [[ ! "$TO_CLEANUP" =~ (01|15)$ ]]; then
-            echo "Removing $TO_CLEANUP from 7 days ago"
-            rm -rf "$TO_CLEANUP"
-          else
-            echo "Keeping $TO_CLEANUP from 7 days ago"
-          fi
-          echo "$BACKUP done."
-        fi
-      '';
       unitConfig.RequiresMountsFor = [
         "/mnt/Backup"
         "/mnt/Cyberia"
       ];
-      serviceConfig.Type = "oneshot";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = lib.getExe backupScript;
+      };
     };
 
     timers.cyberia-backup = {
