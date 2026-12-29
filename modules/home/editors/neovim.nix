@@ -26,18 +26,10 @@ in
       imports = [
         ../../nixvim
         { config.my.nixvim.theme.colorScheme = colorScheme; }
-        {
-          nixpkgs.config.allowUnfreePredicate =
-            pkg:
-            builtins.elem (lib.getName pkg) [
-              "barbar.nvim"
-              "vim-protobuf"
-            ];
-        }
       ];
       enable = true;
       defaultEditor = true;
-      nixpkgs.source = inputs.nixpkgs;
+      nixpkgs.useGlobalPackages = true;
       viAlias = true;
       vimAlias = true;
     };
