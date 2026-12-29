@@ -74,7 +74,6 @@ in
       opts.dim_inactive.enabled = false;
       opts.integrations = {
         cmp = true;
-        dashboard = true;
         gitsigns = true;
         indent_blankline.enabled = true;
         markdown = true;

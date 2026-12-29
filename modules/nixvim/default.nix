@@ -3,7 +3,6 @@
 {
   imports = [
     ./colorschemes
-    ./dashboard
     ./debugging
     ./editing
     ./folding

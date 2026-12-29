@@ -158,7 +158,6 @@ in
         "TelescopeResults"
         ""
         "checkhealth"
-        "dashboard"
         "fugitive"
         "gitcommit"
         "help"
