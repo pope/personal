@@ -64,7 +64,6 @@ in
           set -ga update-environment TERM
           set -ga update-environment TERM_PROGRAM
 
-          set -g update-environment -r
           set -g renumber-windows on
           set -g status-position top
 
