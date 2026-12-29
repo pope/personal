@@ -27,8 +27,8 @@
               local mode = vim.api.nvim_get_mode().mode
               local color = modes[mode] or modes.n
 
-              local base_highlight = vim.api.nvim_get_hl_by_name('CursorLineNr', true)
-              local o = vim.tbl_extend("keep", { foreground = color }, base_highlight)
+              local base_highlight = vim.api.nvim_get_hl(0, { name = "CursorLineNr", link = false })
+              local o = vim.tbl_extend("force", base_highlight, { fg = color })
               vim.api.nvim_set_hl(0, "CursorLineNr", o)
             end
           '';
