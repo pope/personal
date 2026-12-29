@@ -70,7 +70,11 @@
       fsType = "ntfs";
       options = [
         "rw"
-        "uid=pope"
+        "uid=1000"
+        "gid=100"
+        # Do not stall or halt boot if the NTFS drive is absent or hibernated by Windows.
+        "nofail"
+        "x-systemd.device-timeout=10s"
       ];
     };
   };
