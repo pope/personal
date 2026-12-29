@@ -73,6 +73,19 @@ in
       xserver.desktopManager.runXdgAutostartIfNone = true;
     };
 
-    xdg.portal.enable = true;
+    xdg.portal = {
+      enable = true;
+      extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+      config.hyprland = {
+        default = [ "hyprland" ] ++ lib.optional cfg.kde.enable "kde" ++ [ "gtk" ];
+      }
+      // lib.optionalAttrs cfg.kde.enable {
+        "org.freedesktop.impl.portal.Secret" = [ "kwallet" ];
+        "org.freedesktop.impl.portal.Settings" = [
+          "gtk"
+          "kde"
+        ];
+      };
+    };
   };
 }
