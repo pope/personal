@@ -19,6 +19,7 @@ let
       today=$(date +"%Y%m%d")
       cutoff=$(date -d "$today 12:00 7 days ago" +"%Y%m%d")
       readonly backup="/mnt/Backup/Cyberia.$today"
+      readonly incomplete="$backup.incomplete"
       readonly cutoff
       if [ -d "$backup" ]; then
         echo "$backup is already backed up. Skipping."
@@ -34,7 +35,19 @@ let
       done
       readonly last_backup
 
-      rsync_args=(-av --exclude=lost+found/)
+      # Remove stale incomplete staging directories from earlier failed days
+      # before starting rsync (keep today's $incomplete so same-day retries resume).
+      for stale in /mnt/Backup/Cyberia.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].incomplete; do
+        if [ "$stale" = "$incomplete" ] || [ ! -d "$stale" ] || [ -L "$stale" ]; then
+          continue
+        fi
+        echo "Removing stale incomplete snapshot $stale"
+        rm -rf -- "$stale"
+      done
+
+      # Stage into $incomplete with --delete so a same-day retry resumes cleanly,
+      # then atomically rename to $backup only after rsync succeeds.
+      rsync_args=(-av --delete --exclude=lost+found/)
       if [ -n "$last_backup" ]; then
         echo "Backing up $backup using link-dest $last_backup"
         rsync_args+=(--link-dest="$last_backup")
@@ -42,7 +55,17 @@ let
         echo "Backing up $backup (no previous snapshot)"
       fi
 
-      rsync "''${rsync_args[@]}" /mnt/Cyberia/ "$backup"
+      # Exit 24 means transient source files vanished mid-scan (common on live
+      # /mnt/Cyberia with Syncthing/Resilio/Dropbox); real I/O errors exit 23.
+      rc=0
+      rsync "''${rsync_args[@]}" /mnt/Cyberia/ "$incomplete" || rc=$?
+      if [ "$rc" -ne 0 ] && [ "$rc" -ne 24 ]; then
+        exit "$rc"
+      fi
+      if [ "$rc" -eq 24 ]; then
+        echo "Warning: rsync completed with vanished source files (exit 24)." >&2
+      fi
+      mv -T -- "$incomplete" "$backup"
 
       # Prune non-1st/15th snapshots from 7+ days ago so snapshots missed
       # while skrapnel was offline do not accumulate.
