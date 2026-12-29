@@ -69,6 +69,10 @@ in
       "w /sys/kernel/mm/transparent_hugepage/shmem_enabled - - - - advise"
     ];
 
+    # Ensure `mangoapp` is on host PATH for `gamescope --mangoapp` (which runs
+    # outside Steam's FHS environment).
+    environment.systemPackages = [ pkgs.mangohud ];
+
     # Hardware support from Steam
     hardware = {
       steam-hardware.enable = true;
@@ -97,7 +101,6 @@ in
         package = lib.mkIf cfg.ntsync.enable (
           pkgs.steam.override {
             extraEnv = {
-              MANGOHUD = false;
               PROTON_ENABLE_WAYLAND = 1;
               PROTON_USE_NTSYNC = 1;
             };
@@ -115,12 +118,7 @@ in
           gamescope
           mangohud
         ];
-        gamescopeSession = {
-          enable = true;
-          env = {
-            "MANGOHUD" = "true";
-          };
-        };
+        gamescopeSession.enable = true;
         localNetworkGameTransfers.openFirewall = true;
         protontricks.enable = true;
         remotePlay.openFirewall = true;
