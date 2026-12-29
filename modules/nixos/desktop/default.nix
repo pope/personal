@@ -50,10 +50,8 @@ in
         # Trying this out to see if Plasma requires less power
         KWIN_USE_OVERLAYS = "1";
 
-        CLUTTER_BACKEND = "wayland";
-        GDK_BACKEND = "wayland";
-        QT_QPA_PLATFORM = "wayland";
-        SDL_VIDEODRIVER = "wayland";
+        GDK_BACKEND = "wayland,x11,*";
+        QT_QPA_PLATFORM = "wayland;xcb";
       };
 
       systemPackages = with pkgs; [
