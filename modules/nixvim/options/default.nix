@@ -76,7 +76,7 @@
         # text folding
         foldcolumn = "0";
         foldlevel = 99;
-        foldlevelstart = -1;
+        foldlevelstart = 99;
         fillchars = {
           fold = "·";
           foldopen = "";
@@ -84,7 +84,7 @@
           foldclose = "";
         };
         foldmethod = "expr";
-        foldexpr = "nvim_treesitter#foldexpr()";
+        foldexpr = "v:lua.vim.treesitter.foldexpr()";
         foldenable = true;
 
         # panels

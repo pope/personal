@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 
 {
   imports = [
@@ -30,7 +35,14 @@
 
     editorconfig.enable = true;
 
-    plugins.lazy.enable = true;
+    plugins.lazy = {
+      enable = true;
+      # Keep Nixvim's extraFiles (ftplugin/, after/queries/) on rtp after lazy.nvim resets it.
+      settings.performance.rtp.paths = [
+        "${config.build.extraFiles}"
+        "${config.build.extraFiles}/after"
+      ];
+    };
     plugins.lazy.plugins = with pkgs.vimPlugins; [
       {
         pkg = vim-protobuf;
