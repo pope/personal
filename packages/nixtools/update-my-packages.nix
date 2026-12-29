@@ -1,11 +1,13 @@
 {
   lib,
+  nix,
   writeShellApplication,
   updatablePkgs ? { },
 }:
 
 writeShellApplication {
   name = "update-my-packages";
+  runtimeInputs = [ nix ];
   text = ''
     failed=()
 

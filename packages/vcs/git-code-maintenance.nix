@@ -10,16 +10,16 @@ writeShellApplication {
   ];
   text = # sh
     ''
+      shopt -s nullglob
+
       for repo in "$HOME"/Code/*/.git; do
-        pushd "$(dirname "$repo")"
-        git maintenance run \
+        git -C "''${repo%/.git}" maintenance run \
           --task commit-graph \
           --task prefetch \
           --task loose-objects \
           --task incremental-repack \
           --task pack-refs \
-          --task gc;
-        popd
+          --task gc
       done
     '';
 }
