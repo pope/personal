@@ -1,3 +1,4 @@
+{ lib, ... }:
 {
   config = {
     clipboard.register = "unnamedplus";
@@ -9,12 +10,31 @@
       # Inspiration from https://github.com/doom-neovim/doom-nvim/blob/main/lua/doom/modules/features/netrw/init.lua
       netrw_banner = 1; # 0 to disable the banner
       netrw_keepdir = 0; # cwd and browser in sync
-      netrw_sort_sequence = "[[[\/]$,*]]"; # dirs before files
+      netrw_sort_sequence = "[\\/]$,*"; # dirs before files
       netrw_sizestyle = "H"; # human readable
-      netrw_list_hide = "vim.fn['netrw_gitignore#Hide']()";
       netrw_hide = 0; # show all files
       netrw_browse_split = 0; # enter opens in current window
     };
+    # Defer netrw_gitignore#Hide() until netrw loads (Neovim 0.12+ ships netrw
+    # as an optional pack loaded after init.lua) and skip outside git repos.
+    autoGroups.netrwGitignore = { };
+    autoCmd = [
+      {
+        group = "netrwGitignore";
+        event = "FileType";
+        pattern = "netrw";
+        once = true;
+        callback =
+          lib.nixvim.mkRaw # lua
+            ''
+              function()
+                if vim.fs.root(vim.fn.getcwd(), ".git") then
+                  vim.g.netrw_list_hide = vim.fn["netrw_gitignore#Hide"]()
+                end
+              end
+            '';
+      }
+    ];
     opts =
       let
         sw = 2;

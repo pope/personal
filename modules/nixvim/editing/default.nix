@@ -48,7 +48,7 @@ in
     }
     {
       pkg = nvim-surround;
-      event = [ "InsertEnter" ];
+      event = [ "VeryLazy" ];
       config = true;
     }
   ];

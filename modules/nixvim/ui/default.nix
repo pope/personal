@@ -156,7 +156,7 @@ in
       opts.exclude.filetypes = [
         "TelescopePrompt"
         "TelescopeResults"
-        "\'\'"
+        ""
         "checkhealth"
         "dashboard"
         "fugitive"
