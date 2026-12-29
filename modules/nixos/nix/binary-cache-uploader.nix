@@ -16,11 +16,12 @@ let
     name = "nix-cache-upload-hook";
     runtimeInputs = [
       pkgs.coreutils
-      pkgs.systemd
       pkgs.util-linux
     ];
     text = ''
-      if [ -z "''${OUT_PATHS:-}" ]; then
+      # Non-daemon / chroot-store builds invoke post-build-hook as the calling
+      # user rather than root; skip them so permission errors never abort builds.
+      if [ "$(id -u)" -ne 0 ] || [ -z "''${OUT_PATHS:-}" ]; then
         exit 0
       fi
 
@@ -31,13 +32,14 @@ let
         flock 9
         printf '%s\n' "''${out_paths[@]}" >> "${queueDir}/queue"
       ) 9>"${queueDir}/lock"
-
-      systemctl start --no-block nix-cache-upload.service || true
     '';
   };
 
   uploadWorkerScript = pkgs.writeShellApplication {
     name = "nix-cache-upload-worker";
+    runtimeEnv = {
+      NIX_SSHOPTS = "-i ${config.sops.secrets.nix-cache-upload-key.path} -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3";
+    };
     runtimeInputs = [
       config.nix.package
       pkgs.coreutils
@@ -45,36 +47,86 @@ let
       pkgs.util-linux
     ];
     text = ''
+      remote="ssh-ng://nix-cache-upload@${cfg.host}"
+      copy_args=(
+        --no-check-sigs
+        --substitute-on-destination
+        --to "$remote"
+      )
+
       mkdir -p "${queueDir}"
 
       while true; do
-        has_batch=0
+        # 1. Drain `queue` into `batch` under lock. Kept outside an `if`
+        # condition so `set -e` stays active (never unlink `queue` on error).
         (
           flock 9
-          if [ -s "${queueDir}/queue" ]; then
-            mv "${queueDir}/queue" "${queueDir}/batch"
-            exit 0
+          if [ -e "${queueDir}/queue" ]; then
+            cat "${queueDir}/queue" >> "${queueDir}/batch"
+            rm -f "${queueDir}/queue"
           fi
-          exit 1
-        ) 9>"${queueDir}/lock" && has_batch=1 || true
+        ) 9>"${queueDir}/lock"
 
-        if [ "$has_batch" -eq 0 ]; then
+        if [ ! -s "${queueDir}/batch" ]; then
+          rm -f "${queueDir}/batch"
           break
         fi
 
-        mapfile -t paths < <(sort -u "${queueDir}/batch")
-        rm -f "${queueDir}/batch"
+        # 2. Deduplicate and drop paths removed by GC (keep dangling symlinks).
+        mapfile -t raw_paths < <(sort -u "${queueDir}/batch")
+        paths=()
+        for p in "''${raw_paths[@]}"; do
+          if [ -e "$p" ] || [ -L "$p" ]; then
+            paths+=("$p")
+          fi
+        done
 
         if [ "''${#paths[@]}" -eq 0 ]; then
+          rm -f "${queueDir}/batch"
           continue
         fi
 
-        NIX_SSHOPTS="-i ${config.sops.secrets.nix-cache-upload-key.path} -o ConnectTimeout=5 -o BatchMode=yes" \
-          nix copy \
-            --no-check-sigs \
-            --substitute-on-destination \
-            --to "ssh-ng://nix-cache-upload@${cfg.host}" \
-            "''${paths[@]}"
+        # Rewrite `batch` atomically so retries stay compact and survive signals.
+        printf '%s\n' "''${paths[@]}" > "${queueDir}/batch.tmp"
+        mv -f "${queueDir}/batch.tmp" "${queueDir}/batch"
+
+        # 3. Copy the batch; on failure, check if the remote is reachable.
+        if ! nix copy "''${copy_args[@]}" "''${paths[@]}"; then
+          if ! nix store ping --store "$remote" >/dev/null 2>&1; then
+            # Remote offline: keep `batch` intact for retry and back off briefly.
+            sleep 2
+            exit 1
+          fi
+
+          # Remote reachable: retry one path at a time so one bad path cannot
+          # wedge the queue, while saving remaining paths if the remote drops.
+          remaining=()
+          failed_remote=0
+          for p in "''${paths[@]}"; do
+            if [ "$failed_remote" -eq 1 ]; then
+              remaining+=("$p")
+              continue
+            fi
+            if ! nix copy "''${copy_args[@]}" "$p"; then
+              if ! nix store ping --store "$remote" >/dev/null 2>&1; then
+                remaining+=("$p")
+                failed_remote=1
+              else
+                echo "Dropping uncopyable store path: $p" >&2
+              fi
+            fi
+          done
+
+          if [ "$failed_remote" -eq 1 ]; then
+            printf '%s\n' "''${remaining[@]}" > "${queueDir}/batch.tmp"
+            mv -f "${queueDir}/batch.tmp" "${queueDir}/batch"
+            sleep 2
+            exit 1
+          fi
+        fi
+
+        # 4. Clear `batch` only after upload completes, then loop for new work.
+        rm -f "${queueDir}/batch"
       done
     '';
   };
@@ -122,11 +174,29 @@ in
 
     sops.secrets.nix-cache-upload-key = { };
 
-    systemd.services.nix-cache-upload = {
-      description = "Upload queued Nix store paths to skrapnel";
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = lib.getExe uploadWorkerScript;
+    systemd = {
+      tmpfiles.rules = [
+        "d ${queueDir} 0755 root root -"
+      ];
+
+      paths.nix-cache-upload = {
+        description = "Watch Nix binary cache upload queue";
+        wantedBy = [ "paths.target" ];
+        pathConfig = {
+          PathExists = "${queueDir}/queue";
+          Unit = "nix-cache-upload.service";
+        };
+      };
+
+      services.nix-cache-upload = {
+        description = "Upload queued Nix store paths to skrapnel";
+        # Disable start rate limiting on the service so bursts of builds do not
+        # hit StartLimitBurst=5/10s and propagate permanent failure to the path unit.
+        unitConfig.StartLimitIntervalSec = 0;
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe uploadWorkerScript;
+        };
       };
     };
   };
