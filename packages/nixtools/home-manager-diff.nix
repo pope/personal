@@ -22,11 +22,11 @@ writeShellApplication {
       # between them.
       FZF_OPTS=(--border --layout=reverse --height 40% --tmux "100%,40%" --margin 2)
 
-      GEN_CUR=$(home-manager generations \
-        | fzf "''${FZF_OPTS[@]}" --border-label "Select current generation" \
+      GENS=$(home-manager generations)
+
+      GEN_CUR=$(fzf "''${FZF_OPTS[@]}" --border-label "Select current generation" <<< "$GENS" \
         | cut -d' ' -f7)
-      GEN_PREV=$(home-manager generations \
-        | grep -v "$GEN_CUR" \
+      GEN_PREV=$(grep -Fv -- "$GEN_CUR" <<< "$GENS" \
         | fzf "''${FZF_OPTS[@]}" --border-label "Select previous generation" \
         | cut -d' ' -f7)
 
