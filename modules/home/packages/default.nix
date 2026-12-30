@@ -102,7 +102,7 @@ in
       "glow/glow.yml".text = glowConfig;
     };
     home.file = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-      "/Library/Preferences/glow/glow.yml".text = glowConfig;
+      "Library/Preferences/glow/glow.yml".text = glowConfig;
     };
   };
 }
