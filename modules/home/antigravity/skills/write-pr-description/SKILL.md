@@ -26,7 +26,7 @@ Analyze the differences between the current branch and the main branch and const
    - Identify the primary entry points and high-leverage files (such as new algorithms, state transitions, or public API signatures) versus mechanical changes (such as renames, test boilerplate, or imports) to determine where reviewer attention is needed.
    - If the `git diff` is empty or unclear, do not make up features. Only describe what is present in the provided code.
 
-1. **Construct Description**:
+2. **Construct Description**:
 
    - Draft a well-written pull request description following the guidelines and mandatory structure below.
    - Follow the Two-Pass Drafting Protocol in [write-prose](../write-prose/SKILL.md) to audit the draft for banned words, fluff, and sentence length before saving.
@@ -47,10 +47,10 @@ The title should follow the same rules as in [conventional_commits.md](../commit
 ## Mandatory Structure
 
 1. **## Summary**: A 1-2 sentence high-level overview of the goal of this PR.
-1. **## Reviewer Focus**: (Omit for small or self-contained PRs) A small number of bulleted suggestions highlighting where the reviewer should concentrate their attention (e.g., primary entry points, subtle logic, public API contracts, or non-obvious design decisions). Mention which files can be safely skimmed if there is substantial boilerplate or generated code.
-1. **## Changes**: A bulleted list of specific logic changes, refactors, or new files.
-1. **## Impact & Risks**: Highlight any breaking changes, database migrations, or performance side effects.
-1. **## Testing**: Provide a step-by-step list for the reviewer to verify the changes, and what testing related changes were made in the PR.
+2. **## Reviewer Focus**: (Omit for small or self-contained PRs) A small number of bulleted suggestions highlighting where the reviewer should concentrate their attention (e.g., primary entry points, subtle logic, public API contracts, or non-obvious design decisions). Mention which files can be safely skimmed if there is substantial boilerplate or generated code.
+3. **## Changes**: A bulleted list of specific logic changes, refactors, or new files.
+4. **## Impact & Risks**: Highlight any breaking changes, database migrations, or performance side effects.
+5. **## Testing**: Provide a step-by-step list for the reviewer to verify the changes, and what testing related changes were made in the PR.
 
 ## Constraints
 

@@ -7,15 +7,15 @@ This reference defines the delegation tiers, reviewer roster, model classes, quo
 Select the highest available tier from this hierarchy:
 
 1. **Fast In-Session (`--fast`)**: Spawn zero swarm workers or subagents. Read the staged diff chunks or target files directly, evaluate all criteria/principles and focus themes (`Focus Priority`), apply the self-critique truth filters, and proceed straight to synthesis without citation auditing or challenge loops.
-1. **Tier 1: Jetski Root Session (`swarm` tool available)**:
+2. **Tier 1: Jetski Root Session (`swarm` tool available)**:
    - Call `swarm{action: "models", all: true}` once before spawning or waking workers.
    - Spawn `<prefix>a` (plus `<prefix>b` under `--panel` and any dedicated `<prefix>f*`) in a single turn via `swarm{action: "add", workspace: "inherit", ...}`. Never add a `monitor` worker.
    - State the total reviewer count in chat, include `[Open the Swarm UI](sidecar://swarm/swarm_board/)`, and **end the turn immediately** on the turn that creates the swarm. Do not call `read_board`, `post_message`, or `swarm_wait` on that first creation turn; those tools mount on the next turn when a worker wakes `@coordinator`. (If the swarm already exists from an earlier pass, call `swarm_wait{since: <last_seq>}` after adding or messaging workers.)
-1. **Tier 2a: Claude Code (`Agent` or `Task` tool available, no `swarm`)**:
+3. **Tier 2a: Claude Code (`Agent` or `Task` tool available, no `swarm`)**:
    - Spawn 1 `general-purpose` subagent (2 under `--panel`, plus 1 per focus reviewer, all in one turn). Pass `model: "opus"` to the single or lane B reviewer when `--claude` or `--opus` is active.
-1. **Tier 2b: Jetski Child Subagent (`invoke_subagent` available, `swarm` unavailable or non-root)**:
+4. **Tier 2b: Jetski Child Subagent (`invoke_subagent` available, `swarm` unavailable or non-root)**:
    - Call `invoke_subagent` with `TypeName: "self"`, `Model: "inherit"`, and `enable_subagent_tools: false`, forbidding child subagent spawning in the prompt.
-1. **Tier 3: Restricted Single-Agent or Swarm Worker (no `swarm` / subagent tool, or brief forbids spawning helpers)**:
+5. **Tier 3: Restricted Single-Agent or Swarm Worker (no `swarm` / subagent tool, or brief forbids spawning helpers)**:
    - Run the `--fast` in-session flow (running Lane A then Lane B sequentially if `--panel` was requested). Focus themes fold in as Focus Priority.
 
 ## Reviewer Roster (`<prefix>` = `rev-` or `des-`)

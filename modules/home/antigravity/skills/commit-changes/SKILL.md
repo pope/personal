@@ -18,16 +18,16 @@ This skill guides the process of ensuring code health and committing changes wit
 Before committing, stage all intended files and make sure you understand the changes being committed.
 
 1. Stage the intended files with `git add <files>`.
-1. Run language-specific format, lint, and test checks. Read the matching reference file for detailed instructions:
+2. Run language-specific format, lint, and test checks. Read the matching reference file for detailed instructions:
    - Nix / NixOS: [references/nix.md](references/nix.md)
    - Zig (0.17): [references/zig.md](references/zig.md)
    - JS / TS: [references/javascript.md](references/javascript.md)
    - Python: [references/python.md](references/python.md)
    - Other languages (Go, Rust, C/C++, etc.): run the standard formatter, linter, and test suite for the language (preferring tools provided by Nix / the project's devShell).
-1. Review the staged diff:
+3. Review the staged diff:
    - Check the diff summary first with `git diff --cached --stat` to gauge scope.
    - Inspect detailed diffs in groups or per file (`git diff --cached -- <file> | cat`) for large changesets instead of reading one raw diff.
    - Check that every staged file is reviewed and that code comments explain "why" rather than "what".
-1. Commit the staged changes:
+4. Commit the staged changes:
    - Format the commit message according to [references/conventional_commits.md](references/conventional_commits.md).
    - Run `git commit -m "<message>"` directly without asking the user to review or approve the staged changes or commit message first.

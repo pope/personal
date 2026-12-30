@@ -12,13 +12,13 @@ Theme id: `trust-boundary-change`. Lane for merges: B.
 
 1. Moving validation or authorization to a caller or middleware leaves other entry points calling the inner function without the check.
    Look at: every caller of the function from which the check was removed or weakened. Settles it: `rg` all call sites of the inner function and trace whether each path enforces the check; `Read`.
-1. Authorization verifies that the caller is authenticated (or holds a role) but not that the caller owns the target resource ID.
+2. Authorization verifies that the caller is authenticated (or holds a role) but not that the caller owns the target resource ID.
    Look at: handlers taking a user-supplied resource ID, path parameter, or tenant key. Settles it: trace how the resource ID is scoped to the authenticated principal in the query or lookup; `Read`.
-1. Untrusted input reaches a command runner, path join, query builder, or template renderer without parameterization or canonical path containment.
+3. Untrusted input reaches a command runner, path join, query builder, or template renderer without parameterization or canonical path containment.
    Look at: string interpolation or concatenation feeding `exec`, `open`, `Path.join`, SQL, HTML, or redirect targets. Settles it: trace the taint path from external input to the sink with `path:line` citations; `Deduction`.
-1. Error responses, debug logs, or telemetry include raw credentials, tokens, session cookies, or private keys on failure.
+4. Error responses, debug logs, or telemetry include raw credentials, tokens, session cookies, or private keys on failure.
    Look at: log statements and error formatters touching request headers, config structs, or auth payloads. Settles it: read the logged or returned fields and trace what values they hold; `Read`.
-1. A fallback or default branch fails open when an auth service, signature check, or policy lookup errors or returns empty.
+5. A fallback or default branch fails open when an auth service, signature check, or policy lookup errors or returns empty.
    Look at: `catch` blocks, default switch arms, and nil/empty checks around permission evaluators. Settles it: trace the return value when the check throws or receives missing config; `Deduction`.
 
 ## Hypothesis templates

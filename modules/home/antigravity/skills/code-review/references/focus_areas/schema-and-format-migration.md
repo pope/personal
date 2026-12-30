@@ -12,19 +12,19 @@ Theme id: `schema-and-format-migration`. Lane for merges: B.
 
 1. New code reads existing persisted records or in-flight messages that lack a newly added field and fails or uses a wrong default.
    Look at: deserializers, ORM models, and proto/JSON readers handling records written before the change. Settles it: trace deserialization of an old payload missing the new field; `Deduction` or `Executed` under `--verify`.
-1. An older binary or service still running during rollout receives data written in the new format and rejects or corrupts it.
+2. An older binary or service still running during rollout receives data written in the new format and rejects or corrupts it.
    Look at: strict unknown-field rejection, required-field removals, or new enum values sent to existing consumers. Settles it: read consumer parsing configs and schema options across the repo; `Read`.
-1. Renaming a serialized field or reusing a numeric tag silently drops persisted data or misinterprets wire bytes (especially when tests replace writer-to-reader roundtrips with writer-only checks).
+3. Renaming a serialized field or reusing a numeric tag silently drops persisted data or misinterprets wire bytes (especially when tests replace writer-to-reader roundtrips with writer-only checks).
    Look at: JSON keys, proto tag numbers, database column renames, `reserved` declarations, and modified roundtrip tests. Settles it: compare old and new field names, wire tags, and reader keys side by side; `Read`.
-1. A migration script or backfill is not idempotent and fails or duplicates data if re-run after a partial failure.
+4. A migration script or backfill is not idempotent and fails or duplicates data if re-run after a partial failure.
    Look at: `CREATE`, `ALTER`, `INSERT`, or backfill statements and their conflict or existence guards. Settles it: trace running the migration twice against a partially migrated state; `Deduction`.
-1. A destructive schema change (`DROP COLUMN`, type narrowing, `NOT NULL`) lands together with the code change before readers stop querying the old shape.
+5. A destructive schema change (`DROP COLUMN`, type narrowing, `NOT NULL`) lands together with the code change before readers stop querying the old shape.
    Look at: migration ordering relative to application queries that still reference the column or constraint. Settles it: `rg` the codebase for all references to the altered column or field; `Read`.
-1. A reader adds a backward-compatibility fallback from an older column or view when a new table or field is absent or `NULL`, but handles only the happy-path enum state (such as `APPROVED`) and drops sibling states (such as `CHANGES_REQUESTED`).
+6. A reader adds a backward-compatibility fallback from an older column or view when a new table or field is absent or `NULL`, but handles only the happy-path enum state (such as `APPROVED`) and drops sibling states (such as `CHANGES_REQUESTED`).
    Look at: fallback helpers, legacy-record branches, and status classifiers reading dual denormalized fields. Settles it: trace each non-null enum value of the legacy field when the new field is `None`; `Deduction`.
-1. A single persisted state file (such as `state.json`) backs multiple CLI modes or roles in the same directory or conversation, and startup pruning retains open records created by another mode.
+7. A single persisted state file (such as `state.json`) backs multiple CLI modes or roles in the same directory or conversation, and startup pruning retains open records created by another mode.
    Look at: startup state loaders, pruning filters, and watch-list merge logic when switching flags on an existing state file. Settles it: trace loading a state file written by mode A under mode B; `Deduction`.
-1. Dual-accepting a renamed or prefixed envelope/mixin key (`@key` vs. legacy bare `key`) collides with user-defined properties of the bare name in secondary schema helpers, code generators, or format lowerers that check a boolean mixin flag or raw flattened `properties` map instead of the property's structural schema.
+8. Dual-accepting a renamed or prefixed envelope/mixin key (`@key` vs. legacy bare `key`) collides with user-defined properties of the bare name in secondary schema helpers, code generators, or format lowerers that check a boolean mixin flag or raw flattened `properties` map instead of the property's structural schema.
    Look at: secondary schema extractors (`CatalogSchemaHelper`, `MessageReader`), codegen base-class field reservations, `AliasChoices` precedence, and version-lowering scripts alongside the core validator. Settles it: trace a schema that composes the new mixin (`@key`) and also declares a custom bare `key` property through every helper, compiler, decompiler, and code emitter; `Read` or `Deduction`.
 
 ## Hypothesis templates

@@ -13,19 +13,19 @@ Theme id: `sync-to-async`. Lane for merges: A.
 
 1. A caller invokes the converted function without `await`, silently dropping the returned `Future`, `Promise`, or `Task` before completion.
    Look at: all callers of changed signatures across the repository. Settles it: `rg` every caller and inspect how the return value is handled; `Read`.
-1. Exceptions thrown inside an un-awaited future or background task escape without an attached error handler, or the unreferenced task is garbage-collected mid-flight.
+2. Exceptions thrown inside an un-awaited future or background task escape without an attached error handler, or the unreferenced task is garbage-collected mid-flight.
    Look at: task-spawning helpers (`create_task`, `unawaited`, floating promises, `go` blocks) and whether task handles are retained. Settles it: trace error propagation and task lifetime from the spawn site; `Deduction` or `Read`.
-1. Callers read shared state or return values immediately after launching the async call, assuming synchronous completion.
+3. Callers read shared state or return values immediately after launching the async call, assuming synchronous completion.
    Look at: statements following the call site and any state mutated inside the async body. Settles it: trace execution order across the suspension point with `path:line` citations; `Deduction`.
-1. Suspending at `await` allows a second invocation to interleave and mutate the same instance or module state.
+4. Suspending at `await` allows a second invocation to interleave and mutate the same instance or module state.
    Look at: instance fields, collections, or caches read before `await` and written after it. Settles it: trace two concurrent calls through the `await` boundary; `Deduction`.
-1. Blocking I/O, `sleep`, synchronous filesystem checks (`mkdir`, `exists`), or heavy CPU work remains on the event loop thread.
+5. Blocking I/O, `sleep`, synchronous filesystem checks (`mkdir`, `exists`), or heavy CPU work remains on the event loop thread.
    Look at: synchronous filesystem, socket, lock, or helper calls executed before or inside `to_thread` and `async` functions. Settles it: read the called API declarations on disk to confirm whether they block; `Read`.
-1. Existing tests pass only because fake or mock implementations complete synchronously or fail to await the call under test.
+6. Existing tests pass only because fake or mock implementations complete synchronously or fail to await the call under test.
    Look at: test doubles and test assertions for the converted functions. Settles it: drop one `await` or insert a pending delay in the fake and run the test; `Executed` under `--verify`.
-1. An async reload fires while an optimistic preview pauses controller updates, leaving the preview out of sync with selection or empty matches.
+7. An async reload fires while an optimistic preview pauses controller updates, leaving the preview out of sync with selection or empty matches.
    Look at: listener callbacks in preview widgets and guards in controllers that suppress updates while a preview is active. Settles it: trace listener branches when the previewed item is edited or removed during reload; `Deduction` or `Read`.
-1. Placing `await` mid-validation lets malformed requests trigger async I/O or hold a serialized mutation queue before failing fast on remaining synchronous fields.
+8. Placing `await` mid-validation lets malformed requests trigger async I/O or hold a serialized mutation queue before failing fast on remaining synchronous fields.
    Look at: newly `async` request parsers that mix `await` calls with synchronous field validators. Settles it: read the validation order and confirm whether later synchronous checks could reject the request before the `await`; `Read`.
 
 ## Hypothesis templates

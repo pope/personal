@@ -24,9 +24,9 @@ equipped with procedural knowledge that no model can fully possess.
 ### What Skills Provide
 
 1. Specialized workflows - Multi-step procedures for specific domains
-1. Tool integrations - Instructions for working with specific file formats or APIs
-1. Domain expertise - Company-specific knowledge, schemas, business logic
-1. Bundled resources - Scripts, references, and assets for complex and repetitive tasks
+2. Tool integrations - Instructions for working with specific file formats or APIs
+3. Domain expertise - Company-specific knowledge, schemas, business logic
+4. Bundled resources - Scripts, references, and assets for complex and repetitive tasks
 
 ## Core Principles
 
@@ -125,8 +125,8 @@ The skill should only contain the information needed for an AI agent to do the j
 Skills use a three-level loading system to manage context efficiently:
 
 1. **Metadata (name + description)** - Always in context (~100 words)
-1. **SKILL.md body** - When skill triggers (\<5k words)
-1. **Bundled resources** - As needed by an agent (Unlimited because scripts can be executed without reading into context window)
+2. **SKILL.md body** - When skill triggers (\<5k words)
+3. **Bundled resources** - As needed by an agent (Unlimited because scripts can be executed without reading into context window)
 
 #### Progressive Disclosure Patterns
 
@@ -213,11 +213,11 @@ an agent reads REDLINING.md or OOXML.md only when the user needs those features.
 Skill creation involves these steps:
 
 1. Understand the skill with concrete examples
-1. Plan reusable skill contents (scripts, references, assets)
-1. Initialize the skill (run init_skill.py)
-1. Edit the skill (implement resources and write SKILL.md)
-1. Lint & Validate the skill (run `python3 scripts/lint_skill.py <path/to/skill-folder>`)
-1. Iterate based on real usage
+2. Plan reusable skill contents (scripts, references, assets)
+3. Initialize the skill (run init_skill.py)
+4. Edit the skill (implement resources and write SKILL.md)
+5. Lint & Validate the skill (run `python3 scripts/lint_skill.py <path/to/skill-folder>`)
+6. Iterate based on real usage
 
 Follow these steps in order, skipping only if there is a clear reason why they are not applicable.
 
@@ -245,22 +245,22 @@ Conclude this step when there is a clear sense of the functionality the skill sh
 To turn concrete examples into an effective skill, analyze each example by:
 
 1. Considering how to execute on the example from scratch
-1. Identifying what scripts, references, and assets would be helpful when executing these workflows repeatedly
+2. Identifying what scripts, references, and assets would be helpful when executing these workflows repeatedly
 
 Example: When building a `pdf-editor` skill to handle queries like "Help me rotate this PDF," the analysis shows:
 
 1. Rotating a PDF requires re-writing the same code each time
-1. A `scripts/rotate_pdf.py` script would be helpful to store in the skill
+2. A `scripts/rotate_pdf.py` script would be helpful to store in the skill
 
 Example: When designing a `frontend-webapp-builder` skill for queries like "Build me a todo app" or "Build me a dashboard to track my steps," the analysis shows:
 
 1. Writing a frontend webapp requires the same boilerplate HTML/React each time
-1. An `assets/hello-world/` template containing the boilerplate HTML/React project files would be helpful to store in the skill
+2. An `assets/hello-world/` template containing the boilerplate HTML/React project files would be helpful to store in the skill
 
 Example: When building a `big-query` skill to handle queries like "How many users have logged in today?" the analysis shows:
 
 1. Querying BigQuery requires re-discovering the table schemas and relationships each time
-1. A `references/schema.md` file documenting the table schemas would be helpful to store in the skill
+2. A `references/schema.md` file documenting the table schemas would be helpful to store in the skill
 
 To establish the skill's contents, analyze each concrete example to create a list of the reusable resources to include: scripts, references, and assets.
 
@@ -357,10 +357,10 @@ python3 scripts/lint_skill.py <path/to/skills-directory>
 The linting script verifies:
 
 1. **Frontmatter syntax & fields**: Ensures valid YAML containing `name` and `description` plus, at most, `license`, `compatibility`, `metadata`, and `allowed-tools`.
-1. **Naming matching**: Confirms `name` matches the directory folder name.
-1. **Description quality**: Enforces the trigger-contract template above: `>-` scalar, third-person opener, a `Use when` clause, 200 to 800 characters (error at 1024), no first or second person outside quotes, no flag glosses, no puffery or em-dashes, and no `When to use` section left in the body.
-1. **Structure & clutter**: Checks for disallowed auxiliary files (e.g. `INSTALLATION_GUIDE.md`, `CHANGELOG.md`) and unrecognized subdirectories.
-1. **Link integrity**: Validates relative Markdown links to ensure target files exist on disk.
+2. **Naming matching**: Confirms `name` matches the directory folder name.
+3. **Description quality**: Enforces the trigger-contract template above: `>-` scalar, third-person opener, a `Use when` clause, 200 to 800 characters (error at 1024), no first or second person outside quotes, no flag glosses, no puffery or em-dashes, and no `When to use` section left in the body.
+4. **Structure & clutter**: Checks for disallowed auxiliary files (e.g. `INSTALLATION_GUIDE.md`, `CHANGELOG.md`) and unrecognized subdirectories.
+5. **Link integrity**: Validates relative Markdown links to ensure target files exist on disk.
 
 Directory scans skip skills whose directory is a symlink (skills maintained elsewhere); pass such a skill's path directly to lint it anyway. Fix any reported errors before using or sharing the skill.
 
@@ -371,6 +371,6 @@ After testing the skill, users may request improvements. Often this happens righ
 **Iteration workflow:**
 
 1. Use the skill on real tasks
-1. Notice struggles or inefficiencies
-1. Identify how SKILL.md or bundled resources should be updated
-1. Implement changes and test again
+2. Notice struggles or inefficiencies
+3. Identify how SKILL.md or bundled resources should be updated
+4. Implement changes and test again

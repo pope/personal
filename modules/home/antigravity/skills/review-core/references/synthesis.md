@@ -24,17 +24,17 @@ It checks every finding and question at every severity: the `File` exists, the `
 Then, for every `critical` and `high` finding (and **all** findings from any reviewer that failed the clean check, the playbook-read check, or the grounding check):
 
 1. Open the cited `File:Line` or `Target` (±10 lines) on disk in the target workspace/checkout with `read_file`.
-1. If a quoted line, symbol, signature, or diagram claim does not match the file on disk, drop the finding or downgrade it to a Question (`Q1…`), and escalate the rest of that reviewer's findings to a full audit regardless of severity.
-1. Record `Citation audit: N checked, M dropped (…)` in `## Summary` (plus any working-tree guard note if applicable).
+2. If a quoted line, symbol, signature, or diagram claim does not match the file on disk, drop the finding or downgrade it to a Question (`Q1…`), and escalate the rest of that reviewer's findings to a full audit regardless of severity.
+3. Record `Citation audit: N checked, M dropped (…)` in `## Summary` (plus any working-tree guard note if applicable).
 
 ## 4. Reviewer Challenge (`--challenge` only)
 
 When `--challenge` is active and Citation Audit (or a direct read check) refutes a `critical` or `high` finding:
 
 1. Challenge that reviewer, naming the finding ID and quoting the refuting evidence. Ask it to `"withdraw, or reply with evidence at a tier that supports the severity"`.
-1. Delivery channel: `post_message` + `swarm_wait{since: <last_seq>}` on Tier 1, `resume: "<agentId>"` on Tier 2a, or `send_message` on Tier 2b.
-1. Allow **at most one round trip** per disputed reviewer. A reply that pivots to a different argument without supplying `Executed`, `Read`, `Fetched`, or line-cited `Deduction` evidence for the original claim counts as withdrawn.
-1. Record `N disputed (M withdrawn, K upheld)` in `## Summary`.
+2. Delivery channel: `post_message` + `swarm_wait{since: <last_seq>}` on Tier 1, `resume: "<agentId>"` on Tier 2a, or `send_message` on Tier 2b.
+3. Allow **at most one round trip** per disputed reviewer. A reply that pivots to a different argument without supplying `Executed`, `Read`, `Fetched`, or line-cited `Deduction` evidence for the original claim counts as withdrawn.
+4. Record `N disputed (M withdrawn, K upheld)` in `## Summary`.
 
 ## 5. Multi-Reviewer Merge
 

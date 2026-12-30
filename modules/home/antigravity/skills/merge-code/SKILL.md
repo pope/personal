@@ -23,9 +23,9 @@ This skill elevates Git merging from line-based text comparison to **3-way inten
 When invoked as `/merge-code` with no arguments or extra guidance, merge `upstream/main` into the active branch and resolve all conflicts. Do not stop to ask which branch to merge when none is given:
 
 1. Resolve the repository root (`git rev-parse --show-toplevel`) for the current working directory or active worktree, using `HEAD` as `--ours`.
-1. Fetch the latest upstream commits with `git fetch upstream main` (falling back to `origin` only when no `upstream` remote exists).
-1. Default the incoming ref (`--theirs`) to `upstream/main`.
-1. Run pre-flight analysis, record squash-merge ancestry if needed, start the working-tree merge, and resolve all conflicts through Steps 1 to 5.
+2. Fetch the latest upstream commits with `git fetch upstream main` (falling back to `origin` only when no `upstream` remote exists).
+3. Default the incoming ref (`--theirs`) to `upstream/main`.
+4. Run pre-flight analysis, record squash-merge ancestry if needed, start the working-tree merge, and resolve all conflicts through Steps 1 to 5.
 
 ## Core Workflow
 
@@ -65,7 +65,7 @@ ______________________________________________________________________
 A merge can report zero textual conflicts and still fail to compile or pass tests. This happens when one branch changes a signature or renames a class while the other branch adds new callers.
 
 1. Use `git log --follow -L`, `rg`, and `fd` to trace moved files and symbol signatures across all repository languages.
-1. Check the `semantic_hazards` list from `merge_assistant.py analyze` for removed optional parameters (`validator=None`), renamed symbols, or new schema enum values needing dispatch updates (`UNIMPLEMENTED_ACTIONS`).
+2. Check the `semantic_hazards` list from `merge_assistant.py analyze` for removed optional parameters (`validator=None`), renamed symbols, or new schema enum values needing dispatch updates (`UNIMPLEMENTED_ACTIONS`).
 
 For the multi-language AST inspection toolbox and silent-hazard checklists, read the [intent discovery and AST distillation guide](references/intent_discovery_and_distillation.md).
 
@@ -104,13 +104,13 @@ ______________________________________________________________________
 Escalate to the user **only** when branches have mutually exclusive architectural intents or competing renames (`X -> Y` vs. `X -> Z`). Follow `/grill-me` with these rules:
 
 1. Always state the concrete branch or repository name (such as `v1_0` vs. `upstream/main`) in chat messages, questions, and options. Never use abstract `OURS` or `THEIRS` labels in user-facing text; keep them inside internal tool flags.
-1. Never paste raw `<<<<<<<` conflict blocks into chat.
-1. Group conflicting files by shared architectural cause (`tier4_clusters`), and present each cluster via your host's interactive question tool or a numbered chat prompt.
-1. Keep each decision brief to three parts:
+2. Never paste raw `<<<<<<<` conflict blocks into chat.
+3. Group conflicting files by shared architectural cause (`tier4_clusters`), and present each cluster via your host's interactive question tool or a numbered chat prompt.
+4. Keep each decision brief to three parts:
    - One sentence on original behavior at the common ancestor with clickable `[file](file:///...)` links in chat.
    - Branch consequences in a Markdown table contrasting `<target-branch>` intent against `<incoming-branch>` intent, including impact and tradeoff.
    - Your recommended synthesis listed first with `(Recommended)`.
-1. Format options with concrete branch names and include deferral:
+5. Format options with concrete branch names and include deferral:
    - `(Recommended) <Synthesized resolution naming specific branches with brief rationale>`
    - `<Keep <target-branch> (e.g. v1_0) design and adapt <incoming-branch> (e.g. main) callers>`
    - `<Adopt <incoming-branch> (e.g. main) design and migrate <target-branch> (e.g. v1_0) callers>`
@@ -126,5 +126,5 @@ ______________________________________________________________________
    ```bash
    python3 <skill-dir>/scripts/merge_assistant.py verify --repo .
    ```
-1. Run the repository's formatters, linters, type checkers, and test suites (for example, `nix fmt`, `statix check`, `deadnix`, `go test ./...`, `cargo test`, `tsc --noEmit`, `pytest`) across the entire repository, not only on files that had textual conflicts.
-1. When committing ([commit-changes](../commit-changes/SKILL.md)) and drafting the PR description ([write-pr-description](../write-pr-description/SKILL.md)), record the merged `<theirs-tip-sha>`. Note that if the PR is squash-merged, the next merge should run `git merge -s ours <theirs-tip-sha>` first.
+2. Run the repository's formatters, linters, type checkers, and test suites (for example, `nix fmt`, `statix check`, `deadnix`, `go test ./...`, `cargo test`, `tsc --noEmit`, `pytest`) across the entire repository, not only on files that had textual conflicts.
+3. When committing ([commit-changes](../commit-changes/SKILL.md)) and drafting the PR description ([write-pr-description](../write-pr-description/SKILL.md)), record the merged `<theirs-tip-sha>`. Note that if the PR is squash-merged, the next merge should run `git merge -s ours <theirs-tip-sha>` first.

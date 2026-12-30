@@ -36,16 +36,16 @@ The lenses come from perspective-based reading: reviewers who each take one stak
    - List every entity, operation, state, and error the document names.
    - Flag operations with undefined inputs, outputs, or error behavior.
    - Flag choices the document leaves open without saying they are open.
-1. **Tester / Verifier**: Can you write a pass/fail test for each normative statement, and does something trace to it?
+2. **Tester / Verifier**: Can you write a pass/fail test for each normative statement, and does something trace to it?
    - Turn each `MUST` and `SHOULD` into a one-line test sketch.
    - Flag statements you can't test ("fast", "user-friendly", "handles errors gracefully").
    - Flag missing negative cases, and examples that don't match the schema or the prose.
    - Flag requirements that no test, task, or conformance case covers.
-1. **Consumer**: Does this solve the stated problem, and is the surface coherent?
+3. **Consumer**: Does this solve the stated problem, and is the surface coherent?
    - Walk the main use cases end to end.
    - Check problem/solution fit, naming and terminology consistency, and extension points.
    - Check that diagrams match the prose, and that goals and non-goals match what is delivered.
-1. **Operator / Adversary**: How does this fail, change over time, or get abused?
+4. **Operator / Adversary**: How does this fail, change over time, or get abused?
    - Check failure modes and recovery.
    - Check security and privacy considerations.
    - Check versioning, forward and backward compatibility, and unknown-field handling.
@@ -98,8 +98,8 @@ Keep reporting wording and grammar issues, at `low`, sorted last. When a wording
 After the lens pass, answer one question: what else must change for this change to be complete, and did the diff change it? Check up to 10 candidate files, in this order:
 
 1. Files the changed document links to.
-1. Files that link to it. Search for its repo-relative path (for example, `rg -n "blueprints/modules/a2ui_core.blueprint.md"`), not its basename.
-1. Files that mention the defined terms or section IDs the diff touched.
+2. Files that link to it. Search for its repo-relative path (for example, `rg -n "blueprints/modules/a2ui_core.blueprint.md"`), not its basename.
+3. Files that mention the defined terms or section IDs the diff touched.
 
 Candidates are files outside the diff; don't list the changed files themselves. Report each candidate in the Structural Assessment as updated in this diff, needs update, or not affected. A candidate that needs an update and is part of the change's contract (a schema, a test, a governing spec, or a code path the document describes) is also a `high` `drift` finding, anchored to the changed line that makes it stale.
 

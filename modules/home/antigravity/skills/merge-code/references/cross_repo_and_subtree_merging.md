@@ -5,9 +5,9 @@ This reference covers merging between branches whose previous syncs were squash-
 ## Table of Contents
 
 1. [Handling Squash-Merged Branch Syncs (`git merge -s ours`)](#1-handling-squash-merged-branch-syncs-git-merge--s-ours)
-1. [Native Directory & File Move Merging (`ort` + `git merge-file`)](#2-native-directory--file-move-merging-ort--git-merge-file)
-1. [Cross-Repository Merging via Ephemeral Remotes](#3-cross-repository-merging-via-ephemeral-remotes)
-1. [Subtree Merging (`-X subtree`) & Patch-Series Fallback (`port-patches`)](#4-subtree-merging--x-subtree--patch-series-fallback-port-patches)
+2. [Native Directory & File Move Merging (`ort` + `git merge-file`)](#2-native-directory--file-move-merging-ort--git-merge-file)
+3. [Cross-Repository Merging via Ephemeral Remotes](#3-cross-repository-merging-via-ephemeral-remotes)
+4. [Subtree Merging (`-X subtree`) & Patch-Series Fallback (`port-patches`)](#4-subtree-merging--x-subtree--patch-series-fallback-port-patches)
 
 ______________________________________________________________________
 
@@ -26,15 +26,15 @@ On the *next* merge from `main` into `v1_0`, `git merge-base v1_0 main` falls ba
    ```bash
    python3 scripts/merge_assistant.py analyze --ours HEAD --theirs upstream/main
    ```
-1. **Record the Missing Ancestry Pointer (`-s ours`)**:
+2. **Record the Missing Ancestry Pointer (`-s ours`)**:
    Before merging `upstream/main`, record a no-op `-s ours` merge commit pointing to the previously merged `main` SHA (`<prior-main-sha>`), or pass `--record-ancestry` to `analyze`:
    ```bash
    git merge -s ours <prior-main-sha> -m "chore: record ancestry for main@<prior-main-sha> (merged via squashed PR #<num>)"
    ```
    This updates Git's commit graph without changing a single file in the working tree.
-1. **Execute the Real Merge**:
+3. **Execute the Real Merge**:
    Now run `git merge --no-commit --no-ff upstream/main`. Git uses `<prior-main-sha>` as the merge base and evaluates **only** the new commits landed on `main` since that SHA.
-1. **Bookmark the New Merge SHA in the PR Description**:
+4. **Bookmark the New Merge SHA in the PR Description**:
    When creating the merge commit and PR description, explicitly state the new `main` tip SHA (`f7ef57a16`) and include the `git merge -s ours f7ef57a16` instruction so the next merge cycle can recover it immediately.
 
 ______________________________________________________________________
@@ -48,7 +48,7 @@ You do **not** need `git format-patch` when a repository moves directories aroun
    ```bash
    git -c merge.directoryRenames=true -c merge.renameLimit=99999 merge --no-commit -X find-renames=25% upstream/main
    ```
-1. **Resolve High-Churn `DU`/`UD` Stragglers with `merge-moved-file`**:
+2. **Resolve High-Churn `DU`/`UD` Stragglers with `merge-moved-file`**:
    If a file changed by more than 75% after being moved, Git leaves a Modify/Delete (`DU` or `UD`) conflict at `<old_path>`. Pair it with `<new_path>` using `fd` and merge the 3-way blobs directly with `git merge-file`:
    ```bash
    python3 scripts/merge_assistant.py merge-moved-file \
@@ -72,12 +72,12 @@ When merging changes from a local sibling checkout or an external repository URL
      --source-ref main
    ```
    This registers `_merge_source`, fetches the target ref without tags, and reports the common or squash-merged base SHA.
-1. **Run Pre-Flight Analysis & Merge**:
+2. **Run Pre-Flight Analysis & Merge**:
    ```bash
    python3 scripts/merge_assistant.py analyze --ours HEAD --theirs _merge_source/main
    git merge --no-commit -X find-renames=25% _merge_source/main
    ```
-1. **Clean Up the Temporary Remote Before Committing**:
+3. **Clean Up the Temporary Remote Before Committing**:
    ```bash
    git remote remove _merge_source
    python3 scripts/merge_assistant.py verify

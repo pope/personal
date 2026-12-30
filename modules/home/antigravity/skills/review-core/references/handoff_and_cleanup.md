@@ -7,9 +7,9 @@ Shared Step 6 (cleanup) and Step 7 (stop and hand off) rules for `code-review` a
 Remove every temporary directory created during the review (cloned PR checkouts, `--verify` per-reviewer checkouts, staged diff/markdown directories, or scratch staging directories), even if an error or early exit occurred:
 
 1. If the shell `cwd` entered a temporary checkout directory, return to the original workspace directory first.
-1. Verify each path is non-empty, exists, and contains the expected temporary directory prefix (`*/pr-review-*`, `*/pr-review-diffs-*`, `*/design-review-*`) before calling `rm -rf`.
-1. Retain `--json` output paths requested by a caller (`pr_review_results.json`, `review_results.json`, `design_review_results.json`) and any `<conversation-artifact-dir>/` reports.
-1. Keep parked `swarm` workers (`rev-*` / `des-*`) alive as `waiting` per [delegation.md](delegation.md#worker-lifecycle-reuse-vs-fresh-unanchored-context); do not `kill` them here.
+2. Verify each path is non-empty, exists, and contains the expected temporary directory prefix (`*/pr-review-*`, `*/pr-review-diffs-*`, `*/design-review-*`) before calling `rm -rf`.
+3. Retain `--json` output paths requested by a caller (`pr_review_results.json`, `review_results.json`, `design_review_results.json`) and any `<conversation-artifact-dir>/` reports.
+4. Keep parked `swarm` workers (`rev-*` / `des-*`) alive as `waiting` per [delegation.md](delegation.md#worker-lifecycle-reuse-vs-fresh-unanchored-context); do not `kill` them here.
 
 ## Step 7: Interactive Hand-Off and Stop
 

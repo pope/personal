@@ -41,11 +41,11 @@ For code files, evaluate the changes against these criteria. Under `--panel`, ea
 
 0. **System Fit & Necessity** (lane B): Step 0 above.
 1. **Testing** (lane A): New or changed behavior has tests that would fail if it broke, and a bug fix has a regression test. When the diff changes test files, read [reviewing_tests.md](reviewing_tests.md) and review the tests before the code.
-1. **Correctness, Concurrency & Edge Cases** (lane A): Logic bugs, inverted conditions, off-by-one errors, null or nil handling, wrong return values, swallowed errors, missing input validation, and API misuse. Race conditions, deadlocks, lock-order violations, missing resource cleanup, and error propagation gaps. Empty collections, zero or maximum boundaries, duplicate entries, Unicode handling, and unexpected input types.
-1. **Efficiency** (lane B): Needless loops or recomputation, memory leaks, wasteful data structures, and heavy logging on hot paths.
-1. **Maintainability & Complexity** (lane B): Deep nesting, overly complex functions, unclear names, duplicated code, and style-guide violations. When two style guides disagree, follow the repository's guide over the organization's.
-1. **Security** (lane B): Injection, trust-boundary violations, missing access checks or input sanitization, and insecure storage or exposure of sensitive data.
-1. **API Soundness** (lane B): Applies when the diff changes a public API, exported signature, endpoint, or configuration surface. See the API Review Mandate below.
+2. **Correctness, Concurrency & Edge Cases** (lane A): Logic bugs, inverted conditions, off-by-one errors, null or nil handling, wrong return values, swallowed errors, missing input validation, and API misuse. Race conditions, deadlocks, lock-order violations, missing resource cleanup, and error propagation gaps. Empty collections, zero or maximum boundaries, duplicate entries, Unicode handling, and unexpected input types.
+3. **Efficiency** (lane B): Needless loops or recomputation, memory leaks, wasteful data structures, and heavy logging on hot paths.
+4. **Maintainability & Complexity** (lane B): Deep nesting, overly complex functions, unclear names, duplicated code, and style-guide violations. When two style guides disagree, follow the repository's guide over the organization's.
+5. **Security** (lane B): Injection, trust-boundary violations, missing access checks or input sanitization, and insecure storage or exposure of sensitive data.
+6. **API Soundness** (lane B): Applies when the diff changes a public API, exported signature, endpoint, or configuration surface. See the API Review Mandate below.
 
 A file of type `agent-instructions` (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and rule or prompt files) is text that a model executes. Review it like code: trace its control flow, failure paths, and shell commands with the criteria above, and apply [rubrics/agent_instructions.md](rubrics/agent_instructions.md) instead of judging it as prose.
 
@@ -87,7 +87,7 @@ When the prompt includes a **Focus Priority** block, you are still a general or 
 When you review in-session (`--fast`, or Tier 3), read every chunk and modified file once under the rules in Reading the Change. Then make two passes over what you read, in this order:
 
 1. Correctness, callers, concurrency, and security.
-1. System fit (Step 0), API soundness, agent instructions, and tests.
+2. System fit (Step 0), API soundness, agent instructions, and tests.
 
 Finish with the critique pass below, and reopen each cited line so that every quote is fresh.
 
@@ -134,8 +134,8 @@ Before returning your findings, run this self-critique and falsification pass:
 Drop these findings even when every cited line is real:
 
 1. Another null, bounds, or `try`/`catch` guard inside a private helper with one caller, when the enclosing constructor, static type, or public seam with many callers already enforces the invariant.
-1. A suggestion to catch an error and return an empty value or a default when the error signals a broken internal invariant. That hides the bug instead of fixing it.
-1. An "uncaught exception" claim when an enclosing boundary already handles the error, or a lifetime or race claim on a callback that runs synchronously (`map`, `all_of`, a synchronous test step).
+2. A suggestion to catch an error and return an empty value or a default when the error signals a broken internal invariant. That hides the bug instead of fixing it.
+3. An "uncaught exception" claim when an enclosing boundary already handles the error, or a lifetime or race claim on a callback that runs synchronously (`map`, `all_of`, a synchronous test step).
 
 A disproof needs evidence as strong as a finding. Each `## Checked and Found Clean` line cites the `path:line` and quotes at most 2 lines that rule out the failure mode, or shows the command and output line for `Executed`. None of these disproves a hypothesis:
 

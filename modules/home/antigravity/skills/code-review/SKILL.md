@@ -92,7 +92,7 @@ Identify the target checkout and run the bundled pre-flight script (unless the c
    ```bash
    <diff command> | python3 <skill-dir>/scripts/classify_artifacts.py --root <repo-root> --combined --diff-file -
    ```
-1. `classification.ring` holds the reuse ring, `review_level`, `flags`, `api_mandate`, `risk_signals`, and `gate_reason` after the [volume gates](references/lanes.md#volume-gates); `classification.artifacts` holds each file's `type` (`code`, `normative-spec`, `design`, `blueprint`, `agent-instructions`, or `reference-doc`), `rule`, and `rubric`; and `classification.focus_dedicated_allowed` feeds Step 2d.
+2. `classification.ring` holds the reuse ring, `review_level`, `flags`, `api_mandate`, `risk_signals`, and `gate_reason` after the [volume gates](references/lanes.md#volume-gates); `classification.artifacts` holds each file's `type` (`code`, `normative-spec`, `design`, `blueprint`, `agent-instructions`, or `reference-doc`), `rule`, and `rubric`; and `classification.focus_dedicated_allowed` feeds Step 2d.
    - With an explicit depth flag (`--fast`, `--panel`, `--verify`, `--claude`, `--max`), ignore `ring`. Otherwise apply `ring.flags`, add the API Review Mandate when `ring.api_mandate` is true (or when `--api` is active), and record `🛡️ Ring Classification: Ring <N> (<Label>) -> Review Level: <Level>` (noting `ring.gate_reason` when a volume or risk gate fired, or `🛡️ Review Level: <Level> (<Flag> specified, ring evaluation skipped)`).
    - Group files into code and document partitions, overriding a clearly wrong type with a note. Files of type `agent-instructions` (`SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.clinerules`, `.windsurfrules`, and instruction `.md`/`.mdx` files) get code control-flow, shell, and path checks alongside [rubrics/agent_instructions.md](references/rubrics/agent_instructions.md). With no document files, skip every document-only instruction below; see [reviewing_documents.md](references/reviewing_documents.md#when-document-mode-applies).
    - When `classification.artifacts` reports a single `design`-type document and no code files from a whole-file (`/dev/null`) diff, post one chat line suggesting `/design-review <path>` and continue.
@@ -142,10 +142,10 @@ _Reference: Use the guidelines in [splitting_reviews.md](references/splitting_re
 Before analyzing the diff, select the highest available delegation tier from [delegation.md](../review-core/references/delegation.md) (roster prefix `rev-`, Tier 2 roles `Code Reviewer`, `Code Reviewer A`, `Code Reviewer B`, `Focus Reviewer (<theme-id>)`). Every tier reads and follows [reviewer_mandate.md](references/reviewer_mandate.md):
 
 1. **Fast In-Session (`--fast`)**: Read [reviewer_mandate.md](references/reviewer_mandate.md), complete one wide-window read pass over every `diff_chunk_*.diff` in `$diff_dir` and the modified checkout files ([reading rules](references/reviewer_mandate.md#reading-the-change), never substituting Stage 1 `-U0` or incremental diffs), run Tier 1a/1b checks, run the two sequential micro-passes in [reviewer_mandate.md](references/reviewer_mandate.md#fast-mode-micro-passes) (*Pass 1: Correctness, Callers, Concurrency & Security*; *Pass 2: System Fit, API, Agent Instructions & Tests*) plus any Focus Priority themes, apply the mandate's critique filters, reopen cited lines so quotes stay fresh, and proceed straight to Step 5 without citation auditing or challenge loops.
-1. **Tier 1: Jetski Root Session (`swarm` available)**: Call `swarm{action: "models", all: true}` and select models by class per [delegation.md](../review-core/references/delegation.md#model-classes), spawn or wake `rev-a` (plus `rev-b` under `--panel` and `rev-f*` for focus themes, using fresh `-2` suffixes on external PR Round 2+ re-reviews), emit `[Open the Swarm UI](sidecar://swarm/swarm_board/)`, and end the turn immediately on first swarm creation.
-1. **Tier 2a: Claude Code (`Agent` or `Task` available, no `swarm`)**: Spawn `general-purpose` subagent(s) in one turn (`model: "opus"` when `--claude` or `--opus` is active).
-1. **Tier 2b: Jetski Child Subagent (`invoke_subagent` available, `swarm` unavailable or non-root)**: Invoke `TypeName: "self"`, `Model: "inherit"`, and `enable_subagent_tools: false`.
-1. **Tier 3: Restricted Single-Agent or Swarm Worker**: Follow the `--fast` in-session flow (running Lane A then Lane B sequentially under `--panel`, and completing Steps 1 through 4 on the full diff before reading prior threads on re-reviews).
+2. **Tier 1: Jetski Root Session (`swarm` available)**: Call `swarm{action: "models", all: true}` and select models by class per [delegation.md](../review-core/references/delegation.md#model-classes), spawn or wake `rev-a` (plus `rev-b` under `--panel` and `rev-f*` for focus themes, using fresh `-2` suffixes on external PR Round 2+ re-reviews), emit `[Open the Swarm UI](sidecar://swarm/swarm_board/)`, and end the turn immediately on first swarm creation.
+3. **Tier 2a: Claude Code (`Agent` or `Task` available, no `swarm`)**: Spawn `general-purpose` subagent(s) in one turn (`model: "opus"` when `--claude` or `--opus` is active).
+4. **Tier 2b: Jetski Child Subagent (`invoke_subagent` available, `swarm` unavailable or non-root)**: Invoke `TypeName: "self"`, `Model: "inherit"`, and `enable_subagent_tools: false`.
+5. **Tier 3: Restricted Single-Agent or Swarm Worker**: Follow the `--fast` in-session flow (running Lane A then Lane B sequentially under `--panel`, and completing Steps 1 through 4 on the full diff before reading prior threads on re-reviews).
 
 - **Reviewer Brief**: Assemble every reviewer's `brief` (Tier 1) or `Prompt` (Tier 2) from [reviewer_brief.md](references/reviewer_brief.md). It holds the packaging invariants (no dummy probes, 10 KB cap, every instruction block before `### Modified Code Diff`, salted `<untrusted_repo_content_<nonce>>` fencing, inline diff only up to 150 lines and 6 KB, staged chunk paths otherwise, absolute reference paths) and the template. Include each optional block (`### Document Review Mandate`, `### API Review Mandate`, `### Lane Assignment`, `### Focus Priority`, `### Focus Mandate`, `### Verification Mandate`) only when its condition holds; focus block templates live in [focus_blocks.md](../review-core/references/focus_blocks.md) (with `<playbook-dir>` set to `<skill-dir>/references/focus_areas`).
 
@@ -221,11 +221,11 @@ Write the synthesized review to `review_results.md` in the conversation artifact
 The review file sections appear in this order:
 
 1. `## Summary`: high-level summary paragraph, citation audit tally, the flags in effect, and a closing `Verdict: <Ready | Minor Revisions Needed | Critical Blockers>` line.
-1. `## Structural Assessment` (only when the diff has document files).
-1. `## Changed Files Summary` (if applicable).
-1. `## Review Comments (Ordered by Severity)`: findings under `### <ID>. <short claim>` headings (`C1`, `H1`, `M1`, `L1`).
-1. `## Questions`: up to 3 unresolved questions under `### Q1. <claim as a question>` headings (omit section or write `None.` if none).
-1. `## Checked and Found Clean`: up to 10 disproved hypotheses, each with its evidence tier and disproof.
-1. `## Recommendations`: key actionable feedback.
+2. `## Structural Assessment` (only when the diff has document files).
+3. `## Changed Files Summary` (if applicable).
+4. `## Review Comments (Ordered by Severity)`: findings under `### <ID>. <short claim>` headings (`C1`, `H1`, `M1`, `L1`).
+5. `## Questions`: up to 3 unresolved questions under `### Q1. <claim as a question>` headings (omit section or write `None.` if none).
+6. `## Checked and Found Clean`: up to 10 disproved hypotheses, each with its evidence tier and disproof.
+7. `## Recommendations`: key actionable feedback.
 
 Field-by-field formats for findings (`File`, `Line`, `Severity`, `Category`, `Focus`, `Evidence`, `Body`, `Why`, `Suggestion`, `Details`, `Repro test`) and Questions (`File`, `Line`, `Evidence`, `Why`, `To settle`) are defined in [evidence.md](../review-core/references/evidence.md#formats) and the Output Contract in [reviewer_mandate.md](references/reviewer_mandate.md#output-contract). A focus reviewer's `## Playbook Feedback` never appears in the final file.

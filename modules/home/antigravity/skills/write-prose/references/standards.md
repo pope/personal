@@ -55,9 +55,9 @@ ______________________________________________________________________
 Content must satisfy four core principles:
 
 1. **Relevant**: Include only information the reader needs to achieve their goal. Eliminate filler and background tangents.
-1. **Findable**: Structure documents with descriptive, sentence-case headings (`## Header`), logical ordering, and lists so information is scannable.
-1. **Understandable**: Use familiar words, short sentences (15–20 words on average), and simple sentence structures.
-1. **Usable**: Provide clear, actionable instructions that enable the reader to complete their task without re-reading.
+2. **Findable**: Structure documents with descriptive, sentence-case headings (`## Header`), logical ordering, and lists so information is scannable.
+3. **Understandable**: Use familiar words, short sentences (15–20 words on average), and simple sentence structures.
+4. **Usable**: Provide clear, actionable instructions that enable the reader to complete their task without re-reading.
 
 ______________________________________________________________________
 
@@ -281,25 +281,25 @@ When writing system prompts, agent skills, tool guidelines, or automated prompts
    - Use brief XML tags (`<instructions>`, `<constraints>`) or Markdown bullet points instead of prose paragraphs to delineate sections.
    - Where supported (such as agent skills), use progressive disclosure by separating core instructions from deep reference files (`references/`). For standalone prompts, keep the primary directive concise at the top and place large reference schemas at the end.
 
-1. **Assume high baseline knowledge**:
+2. **Assume high baseline knowledge**:
 
    - Models already have pre-trained knowledge about ASTs, REST APIs, Conventional Commits, or ISO standards. Name the concept directly without writing explanatory paragraphs.
    - Elaborate only when defining a non-standard rule, custom domain schema, or project-specific edge case.
 
-1. **Semantic delimiters**:
+3. **Semantic delimiters**:
 
    - Use XML tags (`<instructions>`, `<constraints>`, `<context>`, `<examples>`) or Markdown headers (`#`) to bound prompt components. This helps the model distinguish instructions from user input.
 
-1. **Primacy & recency placement**:
+4. **Primacy & recency placement**:
 
    - Place role definition, primary objective, and core callouts at the **very top** (`> [!CAUTION]`).
    - Place critical output formatting constraints at the **very bottom** (immediately before the response threshold).
 
-1. **Positive action directives**:
+5. **Positive action directives**:
 
    - Frame instructions as direct, positive actions (`"Format the output as a 3-column table with headers X, Y, Z"`) rather than negative prohibitions (`"Don't generate bad tables"`).
 
-1. **Few-shot concrete examples**:
+6. **Few-shot concrete examples**:
 
    - Provide 1–2 exact `Input -> Output` pairs for complex output formats. Examples communicate format requirements more effectively than token-heavy prose explanations.
 
@@ -312,10 +312,10 @@ Prose created by an AI agent must be standalone and free from meta-instruction c
 ### 8.1 Core rules
 
 1. Do not leak instruction meta-concepts, planning tiers, phase numbers, milestone names, or task labels into the target prose. State the technical behavior directly without referencing external planning structures unless the document formally defines them.
-1. Supply essential background so the document is understandable on its own. Never refer to `"earlier in our chat"`, `"the plan discussed previously"`, or `"as requested in previous turns"`.
-1. Remove all subagent IDs (`task-123`), agent tool names, step numbers, and internal agent orchestration artifacts.
-1. Always use clean, relative paths (`src/utils/file.ts`) instead of local absolute system paths (`/Users/.../src/utils/file.ts`).
-1. Replace vague pointers (`"this issue"`, `"the bug mentioned earlier"`) with concrete named entities (`"the race condition in AuthService.login()"`).
+2. Supply essential background so the document is understandable on its own. Never refer to `"earlier in our chat"`, `"the plan discussed previously"`, or `"as requested in previous turns"`.
+3. Remove all subagent IDs (`task-123`), agent tool names, step numbers, and internal agent orchestration artifacts.
+4. Always use clean, relative paths (`src/utils/file.ts`) instead of local absolute system paths (`/Users/.../src/utils/file.ts`).
+5. Replace vague pointers (`"this issue"`, `"the bug mentioned earlier"`) with concrete named entities (`"the race condition in AuthService.login()"`).
 
 ### 8.2 The fresh reader audit checklist
 
@@ -323,9 +323,9 @@ When writing or reviewing prose, execute this 3-question audit:
 
 1. **The Origin Check**: *Did this term, phase label, or classification originate from the user's prompt or execution plan, or is it an established domain concept?*
    - If from an external prompt or plan $\\rightarrow$ **Strip the meta-label or define it in-line.**
-1. **The Standalone Check**: *Can a new reader understand every paragraph without asking "What does X refer to?"*
+2. **The Standalone Check**: *Can a new reader understand every paragraph without asking "What does X refer to?"*
    - If not $\\rightarrow$ **Add explicit context or replace vague pronouns/terms.**
-1. **The Hygiene Check**: *Are there any absolute system paths (`/Users/...`), subagent IDs (`task-xyz`), or transcript turn references (`in turn 2`)?*
+3. **The Hygiene Check**: *Are there any absolute system paths (`/Users/...`), subagent IDs (`task-xyz`), or transcript turn references (`in turn 2`)?*
    - If present $\\rightarrow$ **Sanitize to relative paths / domain facts.**
 
 ### 8.3 Anti-pattern context leaks vs. standalone plain language fixes

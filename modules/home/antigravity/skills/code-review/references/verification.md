@@ -66,12 +66,12 @@ Before running any Tier 1b command (build steps, toolchain dry-runs, repo script
      python3 <skill-dir>/../review-core/scripts/security_prescan.py \
        <diff-file-or-> [--output <path>]
      ```
-1. **Audit Flagged Surfaces with `view_file` (Tier 1a Only)**:
+2. **Audit Flagged Surfaces with `view_file` (Tier 1a Only)**:
    - Open every file and line listed in `security_prescan.signals` and `security_prescan.config_promotions` (plus any modified build, hook, linter plugin, or test setup files) using `view_file`. Each `config_promotions` entry names a Tier 1a tool that moves to Tier 1b.
    - Check for local execution hazards:
      - **Build, hook, and plugin tampering**: malicious or unexpected scripts in `package.json` (`preinstall`, `postinstall`, `prepare`, `test`), `.npmrc`, `.yarnrc*`, `setup.py`, `pyproject.toml`, `Makefile`, `flake.nix`, `build.zig`, `build.zig.zon`, `build.gradle*`, `Cargo.toml`, `build.rs`, `.cargo/config*`, `Package.swift`, `WORKSPACE*`, `MODULE.bazel`, `.bazelrc`, `.eslintrc*`, `eslint.config.*`, `tsconfig*.json` (`plugins`), `conftest.py`, `.gitattributes` (`filter=`, `diff=`), `.husky/*`, `.githooks/*`, `.envrc`, or `.mise.toml`.
      - **Runtime exfiltration or host mutation**: process spawning (`subprocess`, `os.system`, `child_process`, `Process.run`, `eval`, `exec`), external network connections (`curl`, `wget`, `requests`, `urllib`, `fetch`, `HttpClient`), reads of sensitive host paths (`~/.ssh`, `~/.aws`, `~/.env`, `~/.gemini`, `~/.config/gh`), writes outside `/tmp`, or base64/hex-encoded payloads in changed code or tests.
-1. **Record the Gate Verdict**:
+3. **Record the Gate Verdict**:
    - `SAFE_FOR_LOCAL_EXECUTION`: No execution hazards found (or all `security_prescan` signals are benign internal calls that do not execute untrusted commands, contact external hosts, or touch host files outside the checkout). Unlocks Tier 1b commands and (when trusted under `--verify`) Tier 2 checkouts and tests.
    - `REQUIRES_USER_CONFIRMATION`: The change modifies build scripts, package manifests, linter plugins, or subprocess invocations in a way that looks legitimate for the feature rather than malicious, and a Tier 1b or Tier 2 command would execute those paths. Present the exact `file:line` hunks to the user via `confirm_gate` (`genui`) or `ask_question` and run Tier 1b or Tier 2 commands only if the user approves; if declined, stay at Tier 1a.
    - `BLOCKED_UNSAFE`: The diff contains malicious, obfuscated, exfiltrating, or unsafe host-modifying code. Immediately block all Tier 1b and Tier 2 execution (even if `author_association` is `OWNER`, `MEMBER`, or `COLLABORATOR`), stay strictly at Tier 1a, note `"Local execution blocked by Pre-Execution Security Gate"` in the review Summary, and file the hazard as a `critical` Security finding at `Evidence: Read`.
@@ -149,15 +149,15 @@ Each `--verify` reviewer gets its own checkout so mutation runs in one lane neve
 Mutations are allowed only inside a `pr-review-*` checkout whose Verification Mandate includes the sentence `"This checkout is reserved for you alone."` Two mutation patterns settle most test and correctness questions:
 
 1. **Break the changed implementation**: invert a changed condition, remove a guard, or change a boundary in the production code, then run the covering test. If the test still passes, you have `Executed` proof of a coverage gap. If the test fails, the case is guarded; drop the finding.
-1. **Revert the fix hunk**: revert the production fix while keeping the new regression test, then run the test. If the test passes without the fix, the regression test does not catch the bug.
+2. **Revert the fix hunk**: revert the production fix while keeping the new regression test, then run the test. If the test passes without the fix, the regression test does not catch the bug.
 
 Follow this five-step discipline for every mutation run:
 
 1. Name the candidate finding and the exact test command before touching any file.
-1. Apply **one** small mutation to a tracked file in your reserved checkout. Never stack multiple mutations at once.
-1. Run only the targeted test file or test case, never the full suite.
-1. Record the command and trimmed output at `Evidence: Executed`.
-1. Immediately revert the file with `git -C "$checkout" -c core.hooksPath=/dev/null -c core.fsmonitor=false restore <path>` and confirm `git -C "$checkout" -c core.hooksPath=/dev/null -c core.fsmonitor=false status --porcelain` shows only `review_scratch_*` files before running another command or returning your report.
+2. Apply **one** small mutation to a tracked file in your reserved checkout. Never stack multiple mutations at once.
+3. Run only the targeted test file or test case, never the full suite.
+4. Record the command and trimmed output at `Evidence: Executed`.
+5. Immediately revert the file with `git -C "$checkout" -c core.hooksPath=/dev/null -c core.fsmonitor=false restore <path>` and confirm `git -C "$checkout" -c core.hooksPath=/dev/null -c core.fsmonitor=false status --porcelain` shows only `review_scratch_*` files before running another command or returning your report.
 
 ## Tier 2 Rules for Reviewers
 

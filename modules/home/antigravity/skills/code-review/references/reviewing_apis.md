@@ -109,7 +109,7 @@ ______________________________________________________________________
 Before including an API finding in your review report, verify these checks:
 
 1. **Changed line anchor**: Is the finding attached to a line modified in the diff (`+` or `-`)?
-1. **Actionable replacement**: Does the finding provide a concrete, drop-in replacement snippet or specific signature suggestion?
-1. **Evidence tier**: Is the finding supported by `Read`, `Executed`, or line-cited `Deduction` evidence?
-1. **Concrete consequence**: Does the `Why` field explain the actual impact (such as broken contracts, integration friction, or runtime error)?
-1. **No legacy refactor demand**: Does the suggestion only apply to the reviewed code, without asking the author to clean up unchanged code?
+2. **Actionable replacement**: Does the finding provide a concrete, drop-in replacement snippet or specific signature suggestion?
+3. **Evidence tier**: Is the finding supported by `Read`, `Executed`, or line-cited `Deduction` evidence?
+4. **Concrete consequence**: Does the `Why` field explain the actual impact (such as broken contracts, integration friction, or runtime error)?
+5. **No legacy refactor demand**: Does the suggestion only apply to the reviewed code, without asking the author to clean up unchanged code?

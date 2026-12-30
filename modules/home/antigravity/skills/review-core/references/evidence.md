@@ -43,9 +43,9 @@ Before reading the target line by line, work from explicit, falsifiable hypothes
 Each hypothesis is a specific claim that a file read or command can confirm or disprove:
 
 1. The removed explicit dependency is not replaced by an implicit one, so the tasks can run out of order.
-1. The new test passes against a deliberately broken implementation.
-1. The retry path can be entered twice concurrently and double-increments the counter.
-1. The deleted test's coverage does not exist anywhere else in the tree.
+2. The new test passes against a deliberately broken implementation.
+3. The retry path can be entered twice concurrently and double-increments the counter.
+4. The deleted test's coverage does not exist anywhere else in the tree.
 
 Not a hypothesis: "the error handling could be better." Nothing falsifies that, so investigating it produces opinion rather than findings.
 
@@ -72,11 +72,11 @@ A diff or isolated spec is a pointer to where to look, not the state of the code
 Before writing up any surviving finding, try to disprove it using the cheapest check available. Resolve these six questions for every candidate finding:
 
 1. What is the cheapest file read or command that would prove me wrong? Run or read it.
-1. Am I quoting or paraphrasing anything I did not read in this session? Remove it or read the source first.
-1. Is the defect shown by a deterministic code path trace, or is it a hunch?
-1. Would existing tests, the compiler, or the type checker already catch this if the code were broken?
-1. Does the severity match the evidence tier I can supply?
-1. If the author asks for proof, do I have a command output, an exact quote, or a line-by-line trace to show?
+2. Am I quoting or paraphrasing anything I did not read in this session? Remove it or read the source first.
+3. Is the defect shown by a deterministic code path trace, or is it a hunch?
+4. Would existing tests, the compiler, or the type checker already catch this if the code were broken?
+5. Does the severity match the evidence tier I can supply?
+6. If the author asks for proof, do I have a command output, an exact quote, or a line-by-line trace to show?
 
 Four falsification techniques cover most code findings:
 
@@ -92,8 +92,8 @@ Drop any candidate finding that fails the falsification pass, or downgrade it to
 Drop these findings even when every cited line is real:
 
 1. A demand for another null, bounds, or `try`/`catch` guard inside a private helper with one caller, when the enclosing constructor, static type, or public seam with many callers already enforces the invariant.
-1. A suggestion to catch an error and return an empty value or a default when the error signals a broken internal invariant. That hides the bug instead of fixing it.
-1. An "uncaught exception" claim when an enclosing boundary already handles the error, and a lifetime or race claim on a callback that runs synchronously (`map`, `all_of`, a synchronous test step).
+2. A suggestion to catch an error and return an empty value or a default when the error signals a broken internal invariant. That hides the bug instead of fixing it.
+3. An "uncaught exception" claim when an enclosing boundary already handles the error, and a lifetime or race claim on a callback that runs synchronously (`map`, `all_of`, a synchronous test step).
 
 ## Disproof Witness
 

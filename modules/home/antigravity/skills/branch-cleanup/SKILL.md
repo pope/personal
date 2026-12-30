@@ -32,13 +32,13 @@ anything. Nothing is deleted without a plan.
    The plan is printed and written to `<repo>/.git/branch-cleanup-plan.json`
    alongside a readable `.md` version. Use `--out` to put it elsewhere.
 
-1. Read the plan. Every branch carries a verdict and the evidence behind it.
+2. Read the plan. Every branch carries a verdict and the evidence behind it.
    Check the *Needs review* section by hand. If the plan reports `DIVERGED` or
    `UNKNOWN` branches, present the Markdown summary and ask the user via your
    interactive question tool or chat whether to `Delete`, `Keep`, or `Inspect`
    each branch.
 
-1. Confirm and execute. Before running `--execute`, request confirmation via
+3. Confirm and execute. Before running `--execute`, request confirmation via
    your interactive question tool or chat (waiting for approval):
 
    ```bash
@@ -65,9 +65,9 @@ Absence of evidence is reported as `UNKNOWN` rather than folded into
 Three git signals run against each target, in order of strength:
 
 1. **Ancestry** — `git merge-base --is-ancestor`.
-1. **Patch equivalence** — `git cherry`, which catches rebases and
+2. **Patch equivalence** — `git cherry`, which catches rebases and
    cherry-picks.
-1. **Squash equivalence** — `git merge-tree --write-tree` against the target.
+3. **Squash equivalence** — `git merge-tree --write-tree` against the target.
    When the resulting tree equals the target's own tree, the branch adds
    nothing. This is what detects a squash merge, where both the commit ids and
    the patch ids were rewritten. It needs git 2.38 or newer; on older git the

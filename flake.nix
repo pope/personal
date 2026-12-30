@@ -112,6 +112,7 @@
                   '';
                 }))
               ];
+              settings.number = true;
             };
             nixfmt.enable = true;
             statix.enable = true;

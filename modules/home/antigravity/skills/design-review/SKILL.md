@@ -42,7 +42,7 @@ This skill conducts a structured, read-only architectural review of pre-code des
 ### Step 1: Resolve Targets, Stage Context, and Classify Doors
 
 1. Identify the target file(s) or module directory (plus `--against <spec>` when provided). If no target is clear from the prompt or active context, ask the user via your structured question tool or in chat and wait.
-1. Create `scratch_dir=$(mktemp -d -t design-review-XXXXXX)` (or `<conversation-scratch-dir>/design-review`) and run [prepare_design_context.py](scripts/prepare_design_context.py):
+2. Create `scratch_dir=$(mktemp -d -t design-review-XXXXXX)` (or `<conversation-scratch-dir>/design-review`) and run [prepare_design_context.py](scripts/prepare_design_context.py):
    ```bash
    python3 <skill-dir>/scripts/prepare_design_context.py \
      --root <repo-root> \
@@ -50,17 +50,17 @@ This skill conducts a structured, read-only architectural review of pre-code des
      [--against <governing-spec.md>] \
      <target-paths...>
    ```
-1. Inspect `$scratch_dir/design_context.json`:
+3. Inspect `$scratch_dir/design_context.json`:
    - `mode` selects the primary rubric: [reviewing_design_docs.md](references/reviewing_design_docs.md) for `design-doc`, or [reviewing_code_architecture.md](references/reviewing_code_architecture.md) for `code-architecture` and `conformance`.
    - Unless an explicit depth flag (`--fast`, `--panel`) was passed, apply `door_classification.recommended_flags` (`--panel` for `one-way`, Standard for `two-way`).
 
 ### Step 2: Salience-Filtered Grounding, Seed Hypotheses, and Focus Triage
 
 1. **Salience-Filtered Grounding**: Identify up to 10 high-salience repository files that the design touches, extends, or depends on (interfaces, schemas, callers, package manifests, plus `code_metrics.dependency_cycles`, `high_complexity_functions`, and `markdown.broken_links` from `design_context.json`).
-1. **Seed Hypotheses**: Draft 3 to 5 specific, falsifiable hypotheses (1 line each, labeled `[A]` or `[B]` under `--panel`):
+2. **Seed Hypotheses**: Draft 3 to 5 specific, falsifiable hypotheses (1 line each, labeled `[A]` or `[B]` under `--panel`):
    - Include at least one **Pre-Mortem Failure Hypothesis** (load spike, partial write, dependency timeout, or rollout version skew on a One-Way Door).
    - Include at least one **Simpler-Baseline Hypothesis** (whether extending an existing module or dropping an abstraction layer still meets the stated goals).
-1. **Focus Triage**: Match non-local architectural hazards against [focus_playbooks/README.md](references/focus_playbooks/README.md) (or create at most one `adhoc:<slug>` playbook `<= 1 KB`). Dedicated `des-f*` workers launch only when explicitly requested via `--focus <id>` or when `substantive_lines > 400` (`<= 1` in Standard, `<= 2` in `--panel`, `0` under `--fast`); otherwise fold matched playbooks into `des-a` or `des-b` via `### Focus Priority` per [focus_blocks.md](../review-core/references/focus_blocks.md) and [reviewer_brief_and_lanes.md](references/reviewer_brief_and_lanes.md).
+3. **Focus Triage**: Match non-local architectural hazards against [focus_playbooks/README.md](references/focus_playbooks/README.md) (or create at most one `adhoc:<slug>` playbook `<= 1 KB`). Dedicated `des-f*` workers launch only when explicitly requested via `--focus <id>` or when `substantive_lines > 400` (`<= 1` in Standard, `<= 2` in `--panel`, `0` under `--fast`); otherwise fold matched playbooks into `des-a` or `des-b` via `### Focus Priority` per [focus_blocks.md](../review-core/references/focus_blocks.md) and [reviewer_brief_and_lanes.md](references/reviewer_brief_and_lanes.md).
 
 ### Step 3: Generate Clean-Room Review
 
@@ -84,8 +84,8 @@ Before returning findings (or before synthesis under `--fast`), apply all truth 
 Follow [synthesis.md](../review-core/references/synthesis.md) and the scorecard merge rules in [reviewer_brief_and_lanes.md](references/reviewer_brief_and_lanes.md):
 
 1. **Collect & Merge**: Read reviewer reports (`rev_des_*.md` on Tier 1 `swarm`) and merge scorecards, findings, view assessments, and `Checked and Found Clean` items. Strip any `## Playbook Feedback` section (if non-empty, save proposals separately to `<conversation-artifact-dir>/design_playbook_proposals.md` per [focus_blocks.md](../review-core/references/focus_blocks.md)).
-1. **Citation Audit & Optional `--challenge`**: Open the cited `path:line` (±10 lines) on disk for every `critical` and `high` finding (and all findings from a focus reviewer that failed the playbook-read check), record `Citation audit: N checked, M dropped` in `## Summary`, and run one refutation round when `--challenge` is active per [synthesis.md](../review-core/references/synthesis.md).
-1. **Write & Lint Report**: Write `<conversation-artifact-dir>/design_review_results.md` (`UserFacing: true`) following the exact 7-section contract in [evidence_and_critique.md](references/evidence_and_critique.md) (ending `## Summary` with `Verdict: <Ready | Minor Revisions Needed | Critical Blockers>`), then run [lint_design_review.py](scripts/lint_design_review.py):
+2. **Citation Audit & Optional `--challenge`**: Open the cited `path:line` (±10 lines) on disk for every `critical` and `high` finding (and all findings from a focus reviewer that failed the playbook-read check), record `Citation audit: N checked, M dropped` in `## Summary`, and run one refutation round when `--challenge` is active per [synthesis.md](../review-core/references/synthesis.md).
+3. **Write & Lint Report**: Write `<conversation-artifact-dir>/design_review_results.md` (`UserFacing: true`) following the exact 7-section contract in [evidence_and_critique.md](references/evidence_and_critique.md) (ending `## Summary` with `Verdict: <Ready | Minor Revisions Needed | Critical Blockers>`), then run [lint_design_review.py](scripts/lint_design_review.py):
    ```bash
    python3 <skill-dir>/scripts/lint_design_review.py \
      <conversation-artifact-dir>/design_review_results.md \

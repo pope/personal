@@ -35,11 +35,11 @@ This skill is the central source of truth for clear, plain, accessible, and natu
 Determine the target audience and document format:
 
 1. **Pull requests / commits**: Engineering peers $\\rightarrow$ Focus on "Why" over "How", factual tone, no fluff.
-1. **Inline code review comments**: PR authors $\\rightarrow$ State the defect and consequence in 1–3 short sentences ($\\le 80$ words) without restating the diff.
-1. **API documentation / docstrings**: API consumers $\\rightarrow$ Third-person singular verbs, concise summaries, clear parameter prose.
-1. **User guides / tutorials**: End users $\\rightarrow$ Direct second-person ("you"), short critical paths, explicit step-by-step instructions.
-1. **Architecture / design RFCs**: Team leads & stakeholders $\\rightarrow$ Clear tradeoffs, decision-first layout, plain language.
-1. **Prompts & system instructions**: AI agents / LLMs $\\rightarrow$ Imperative tone, XML tags, positive directives, assume high baseline knowledge (name concepts without explaining them).
+2. **Inline code review comments**: PR authors $\\rightarrow$ State the defect and consequence in 1–3 short sentences ($\\le 80$ words) without restating the diff.
+3. **API documentation / docstrings**: API consumers $\\rightarrow$ Third-person singular verbs, concise summaries, clear parameter prose.
+4. **User guides / tutorials**: End users $\\rightarrow$ Direct second-person ("you"), short critical paths, explicit step-by-step instructions.
+5. **Architecture / design RFCs**: Team leads & stakeholders $\\rightarrow$ Clear tradeoffs, decision-first layout, plain language.
+6. **Prompts & system instructions**: AI agents / LLMs $\\rightarrow$ Imperative tone, XML tags, positive directives, assume high baseline knowledge (name concepts without explaining them).
 
 Evaluate reader knowledge and conceptual boundaries:
 
@@ -78,7 +78,7 @@ Before writing, consult [references/standards.md](references/standards.md) to ap
 Execute this mandatory two-pass procedure before finalizing output:
 
 1. Draft the response in Pass 1 focusing on technical accuracy, structure, and domain content.
-1. Run `analyze_prose.py` on the draft in Pass 2 and rewrite any flagged violations before producing final output:
+2. Run `analyze_prose.py` on the draft in Pass 2 and rewrite any flagged violations before producing final output:
    - Pipe inline or chat drafts to stdin (`python3 ./scripts/analyze_prose.py - <<'EOF' ... EOF`), or pass the file path when writing a file (`python3 ./scripts/analyze_prose.py <file>`).
    - Replace banned AI filler verbs/adverbs (`delve`, `leverage`, `seamlessly`) and vague praise adjectives (`robust`, `seamless`, `pivotal`) with concrete technical behaviors.
    - Replace archaic or formal words (`lieu`, `ergo`, `obviate`), light-verb nominalizations (`make a decision` $\\rightarrow$ `decide`), and colloquial phrasal verbs (`spin up` $\\rightarrow$ `start`, `spell out` $\\rightarrow$ `state`) with plain verbs.
@@ -90,7 +90,7 @@ Execute this mandatory two-pass procedure before finalizing output:
    - Remove all em-dash (`—`) characters ([references/standards.md](references/standards.md#65-formatting-punctuation--integrity-anti-ai-isms)). Replace them with commas, parentheses, colons, or separate sentences.
    - Eliminate overuse of inline-header lists in both unordered (`- **Title**: body`) and numbered (`1. **Title**: body`) lists ([references/standards.md](references/standards.md#65-formatting-punctuation--integrity-anti-ai-isms)). Use plain prose paragraphs or unbolded list items unless defining a glossary or parameter list.
    - Run the **Fresh Reader Test** ([references/standards.md](references/standards.md#8-standalone-readability--meta-context-isolation)) to remove undefined meta-task labels, subagent IDs, turn references, and local paths.
-1. Present only the polished, post-audit prose.
+3. Present only the polished, post-audit prose.
 
 ______________________________________________________________________
 
@@ -104,12 +104,12 @@ When the user asks to review, audit, or critique an existing document, PR descri
    python3 ./scripts/analyze_prose.py <path-to-file | -> [--threshold 5]
    ```
 
-1. Inspect output metrics:
+2. Inspect output metrics:
 
    - Review word count, sentence count, median sentence length, paragraph stats, `median_sentence_complexity`, and `max_sentence_complexity`.
    - Inspect all violation arrays under `violations`: `banned_ai_words_found`, `banned_ai_phrases_found`, `obscure_words_found`, `rare_domain_nouns_advisory`, `nominalizations_found`, `noun_clusters_found`, `phrasal_verbs_found`, `synonym_rotations_found`, `complex_sentences_found`, `em_dashes_found`, `smart_quotes_found`, `inline_header_list_overuse`, `sentences_exceeding_25_words`, and `paragraphs_exceeding_4_sentences`.
 
-1. Present a clear feedback report table detailing findings and concrete fixes (writing the full report to an artifact in `<conversation-artifact-dir>/` with a short summary in chat whenever the user asks for an audit or report, or when the output exceeds roughly a page):
+3. Present a clear feedback report table detailing findings and concrete fixes (writing the full report to an artifact in `<conversation-artifact-dir>/` with a short summary in chat whenever the user asks for an audit or report, or when the output exceeds roughly a page):
 
    | Line / Location | Issue / Violation | Standard Violated | Suggested Plain Language Fix |
    | :-------------- | :---------------------------------------------------- | :------------------------ | :------------------------------------------------------------- |

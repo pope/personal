@@ -12,15 +12,15 @@ Playbook id: `security-and-trust-boundaries`. Primary principles: `boundaries-st
 
 1. Untrusted strings from files, user inputs, or model outputs flow into `subprocess` with `shell=True`, interpolated SQL strings, or template evaluators without strict parameterization or argument-list isolation.
    Look at: `subprocess.run`, `os.system`, DuckDB/SQLite query formatting, and command builders in specs or scripts. Settles it: trace taint from external text to execution sink and confirm `shell=False` argv lists or parameterized queries; `Read` or `Deduction`.
-1. A privileged tool, sidecar, or script operates as a confused deputy by resolving user-supplied or doc-supplied relative paths, `file://` URIs, or symlinks without canonical path containment, allowing reads or writes outside the intended workspace or scratch directory.
+2. A privileged tool, sidecar, or script operates as a confused deputy by resolving user-supplied or doc-supplied relative paths, `file://` URIs, or symlinks without canonical path containment, allowing reads or writes outside the intended workspace or scratch directory.
    Look at: `Path.resolve()`, symlink handling, archive extraction, and `--output-dir` / `--root` path validation. Settles it: trace what happens when an input path contains `../` or a symlink pointing outside `--root`; `Deduction`.
-1. Authentication context, user identity, or read-only permission mode is enforced at the outer entry point but dropped when delegating to a background daemon, subagent, or internal helper script.
+3. Authentication context, user identity, or read-only permission mode is enforced at the outer entry point but dropped when delegating to a background daemon, subagent, or internal helper script.
    Look at: cross-process calls, subagent tool allowlists, and delegation boundaries in sequence diagrams. Settles it: trace whether the callee independently enforces the read-only or principal restriction; `Read`.
-1. Ingestion or staging of untrusted inputs (large repositories, deeply nested Markdown, recursive links, or unindexed graphs) runs without timeouts, file-count caps, or byte limits, enabling denial of service or context-window exhaustion.
+4. Ingestion or staging of untrusted inputs (large repositories, deeply nested Markdown, recursive links, or unindexed graphs) runs without timeouts, file-count caps, or byte limits, enabling denial of service or context-window exhaustion.
    Look at: directory walkers, subprocess calls, network fetch counts, and recursion bounds. Settles it: check every external call or loop for explicit timeout, max-depth, and max-bytes constants; `Read`.
-1. Error logs, crash dumps, JSON exports, or world-readable scratch files include raw API tokens, environment secrets, or sensitive personal data.
+5. Error logs, crash dumps, JSON exports, or world-readable scratch files include raw API tokens, environment secrets, or sensitive personal data.
    Look at: exception formatters, debug logging, temp file locations, and artifact outputs. Settles it: trace which environment variables, headers, or payloads can appear in persisted outputs or stdout/stderr; `Read`.
-1. Permission or validation checks fail open inside `try/except` blocks or fallback branches when a helper script, linter, or policy lookup returns an error or empty output.
+6. Permission or validation checks fail open inside `try/except` blocks or fallback branches when a helper script, linter, or policy lookup returns an error or empty output.
    Look at: error-handling branches around verification gates, linters, and access checks. Settles it: trace the caller's decision when the validator exits non-zero or raises an exception; `Deduction`.
 
 ## Hypothesis templates

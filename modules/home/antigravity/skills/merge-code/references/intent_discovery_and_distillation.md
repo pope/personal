@@ -5,10 +5,10 @@ This guide explains how to reconstruct the base state ($I\_{\\text{base}}$), ext
 ## Table of Contents
 
 1. [The 3-Way Intent Model](#1-the-3-way-intent-model)
-1. [Multi-Language AST & Semantic Inspection Toolbox](#2-multi-language-ast--semantic-inspection-toolbox)
-1. [Tracing Symbol & File History Across Directory Moves](#3-tracing-symbol--file-history-across-directory-moves)
-1. [Catching Silent Constructor & Signature Drift](#4-catching-silent-constructor--signature-drift)
-1. [Schema & Enum Registry Parity Checklist](#5-schema--enum-registry-parity-checklist)
+2. [Multi-Language AST & Semantic Inspection Toolbox](#2-multi-language-ast--semantic-inspection-toolbox)
+3. [Tracing Symbol & File History Across Directory Moves](#3-tracing-symbol--file-history-across-directory-moves)
+4. [Catching Silent Constructor & Signature Drift](#4-catching-silent-constructor--signature-drift)
+5. [Schema & Enum Registry Parity Checklist](#5-schema--enum-registry-parity-checklist)
 
 ______________________________________________________________________
 
@@ -48,15 +48,15 @@ When a directory restructure (for example, moving `renderers/web_core/src/v0_9/`
    ```bash
    fd "generic-binder.ts"
    ```
-1. **Search across the whole tree by symbol name with `rg`**:
+2. **Search across the whole tree by symbol name with `rg`**:
    ```bash
    rg -n "class SurfaceModel|function resolveDynamicValue"
    ```
-1. **Trace function evolution across renames with `git log -L`**:
+3. **Trace function evolution across renames with `git log -L`**:
    ```bash
    git log --follow -M25% -L :resolveDynamicValue:typescript/web_core/src/rendering/data-context.ts | cat
    ```
-1. **Find the exact commit that added, renamed, or removed a symbol with `-S`**:
+4. **Find the exact commit that added, renamed, or removed a symbol with `-S`**:
    ```bash
    git log -n 5 --oneline -S "A2uiCompileError" <base>..<theirs> | cat
    ```
@@ -72,13 +72,13 @@ Check these four silent hazard categories on every merge:
 1. **Removed Optional Parameters**:
    - *Scenario*: `OURS` simplified `DirectJsonParser.__init__(self, catalog)` by removing `validator=None`, while `THEIRS` added tests calling `DirectJsonParser(catalog, validator=v)`.
    - *Fix*: Restore the optional parameter with a backward-compatible default (`validator=None`) or update the new callers in `THEIRS` to use the new validation entry point.
-1. **Changed Input or Return Shapes**:
+2. **Changed Input or Return Shapes**:
    - *Scenario*: `OURS` changed `PayloadValidator.validate()` to accept a flat component list, while `THEIRS` passed a message envelope (`{"updateComponents": ...}`).
    - *Fix*: Inspect both callers; either normalize envelopes at the start of `validate()` or adapt the incoming caller.
-1. **Deprecated Getters Masking Mock Literals**:
+3. **Deprecated Getters Masking Mock Literals**:
    - *Scenario*: `OURS` renamed property `catalog` to `defaultCatalog` and kept a getter for `catalog`. Plain object mocks in `THEIRS` written as `{catalog: mockCatalog}` pass type-checking in some languages but leave `defaultCatalog` undefined at runtime.
    - *Fix*: Run `rg "catalog:"` across test files added or modified in `BASE..THEIRS`.
-1. **Deleted Exceptions or Helper Types**:
+4. **Deleted Exceptions or Helper Types**:
    - *Scenario*: `THEIRS` deleted `A2uiCompileError` from core packages in favor of `A2uiCompilationError`, while `OURS` added new `catch` blocks or exports for `A2uiCompileError`.
    - *Fix*: Run `rg -w "A2uiCompileError"` across the entire merged workspace after resolving conflicts.
 
@@ -92,9 +92,9 @@ When either branch modifies shared specification files (JSON Schema, Protobuf, O
    ```bash
    git diff <base>..<theirs> -- "conformance/**.json" "specification/**.json" | cat
    ```
-1. If `OURS` refactored inline schema objects into `$defs` (using `$ref`), port `THEIRS`'s new properties and enum values into the `$defs` target rather than re-inlining the block.
-1. Use `rg` to locate every language-specific action dispatcher, exhaustive `switch`/`when`/`match`, or `UNIMPLEMENTED_ACTIONS` allowlist across the repository:
+2. If `OURS` refactored inline schema objects into `$defs` (using `$ref`), port `THEIRS`'s new properties and enum values into the `$defs` target rather than re-inlining the block.
+3. Use `rg` to locate every language-specific action dispatcher, exhaustive `switch`/`when`/`match`, or `UNIMPLEMENTED_ACTIONS` allowlist across the repository:
    ```bash
    rg "UNIMPLEMENTED_ACTIONS|parse_chunk|create_processor"
    ```
-1. Register any newly introduced schema actions in the corresponding language test runners or skip-lists so conformance suites stay green across all SDKs.
+4. Register any newly introduced schema actions in the corresponding language test runners or skip-lists so conformance suites stay green across all SDKs.

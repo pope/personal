@@ -5,9 +5,9 @@
 - **Own shared backend state on the controller**: Never push shared controller/backend configuration from per-pane widgets, because sibling panes (such as editors) will overwrite it. Configure shared state on the controller and re-apply it on backend switches.
 - **Hit every preference sync site**: When adding a `FtermPreferences` field, grep for a sibling sync helper and wire it in **all** places:
   1. `FtermWorkspaceController` constructor
-  1. `FtermWorkspaceController.updatePreferences`
-  1. `FtermWorkspaceController._applyCurrentSettingsToRuntime` (reload and reset-to-defaults flows)
-  1. `_FtermShellScaffoldState._computeLayoutSignature` (so live edits rebuild surfaces)
+  2. `FtermWorkspaceController.updatePreferences`
+  3. `FtermWorkspaceController._applyCurrentSettingsToRuntime` (reload and reset-to-defaults flows)
+  4. `_FtermShellScaffoldState._computeLayoutSignature` (so live edits rebuild surfaces)
 - **Avoid duplicate `Listenable.merge` subscriptions**: When the workspace controller already forwards a child controller's notifications synchronously, listen only to the workspace controller to avoid duplicate rebuilds and extra teardown boilerplate.
 - **Skip no-op controller updates**: Guard listeners so unchanged effective values do not trigger expensive LUT rebuilds, full-pane recomposites, or spurious DEC `2031` brightness notifications.
 - **Extract pure-Dart logic out of Flutter `State` classes**: Keep filtering, sorting, pairing, selection math, and bounded import reading in pure-Dart model files so they can be unit-tested without pumping a `MaterialApp` tree.

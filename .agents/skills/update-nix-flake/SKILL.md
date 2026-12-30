@@ -23,7 +23,7 @@ If the user has not already run the update commands in the current session, run 
    ```bash
    nix flake update
    ```
-1. Update custom packages in `packages/` that define `passthru.updateScript`:
+2. Update custom packages in `packages/` that define `passthru.updateScript`:
    ```bash
    nix run .#update-my-packages
    ```
@@ -41,14 +41,14 @@ Inspect [overlays/default.nix](../../../overlays/default.nix) and [flake.nix](..
    ```bash
    nix flake check
    ```
-1. Explicitly verify that `config.warnings` is empty across all NixOS and Home Manager configurations, and verify that the `aarch64-darwin` Home Manager configuration evaluates cleanly (since `nix flake check` on `x86_64-linux` omits `aarch64-darwin` by default):
+2. Explicitly verify that `config.warnings` is empty across all NixOS and Home Manager configurations, and verify that the `aarch64-darwin` Home Manager configuration evaluates cleanly (since `nix flake check` on `x86_64-linux` omits `aarch64-darwin` by default):
    ```bash
    nix eval --json .#nixosConfigurations --apply 'builtins.mapAttrs (n: v: v.config.warnings)'
    nix eval --json .#nixosConfigurations --apply 'builtins.mapAttrs (n: v: v.config.home-manager.users.pope.warnings)'
    nix eval --json .#homeConfigurations --apply 'builtins.mapAttrs (n: v: v.config.warnings)'
    nix eval .#homeConfigurations.\"pope@galvatron\".activationPackage.drvPath
    ```
-1. **Interpreting Warnings & Confirming Fixes**:
+3. **Interpreting Warnings & Confirming Fixes**:
    - `warning: file 'nar/...' does not exist in binary cache 'https://skrapnel.gumiho-matrix.ts.net/nix-cache'` is expected for newly updated paths not yet populated on `skrapnel` (Nix automatically falls back to `https://cache.nixos.org`).
    - `warning: The check omitted these incompatible systems: aarch64-darwin` is expected when running on `x86_64-linux`.
    - For any NixOS, Home Manager, or Nixvim option deprecations, warnings, or evaluation errors, identify the affected files under `hosts/`, `modules/`, `packages/`, or `overlays/`, explain the root cause, present your proposed fix (along with any relevant alternatives), and wait for user confirmation before applying changes.
@@ -59,11 +59,11 @@ Inspect [overlays/default.nix](../../../overlays/default.nix) and [flake.nix](..
    ```bash
    nix fmt
    ```
-1. Build and copy the NixOS host configurations (`unicron`, `rumble`, `skrapnel`, `ravage`) to `ssh-ng://skrapnel.lan`:
+2. Build and copy the NixOS host configurations (`unicron`, `rumble`, `skrapnel`, `ravage`) to `ssh-ng://skrapnel.lan`:
    ```bash
    nix run .#nixos-build-to-cache
    ```
-1. **Handling Upstream Build Regressions**:
+3. **Handling Upstream Build Regressions**:
    - If a package fails to build due to an upstream `nixos-unstable` regression, search `NixOS/nixpkgs` issues and PRs for the root cause and fix.
    - Present the options to the user and ask how they want to proceed—for example:
      - **Option A**: Apply the upstream PR/patch in [overlays/default.nix](../../../overlays/default.nix) annotated with `# TODO(pope): Remove after PR #<number> lands in nixpkgs/nixos-unstable` (noting if it requires compiling from source locally). If overriding the original attribute name would trigger mass rebuilds, expose the patched package under a distinct name in [overlays/default.nix](../../../overlays/default.nix) (e.g., `foo-patched`) and reference it from the relevant module so all temporary overrides stay centralized and easy to audit.

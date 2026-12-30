@@ -5,10 +5,10 @@ This reference defines the 4-Tier Conflict Taxonomy, autonomous synthesis patter
 ## Table of Contents
 
 1. [The 4-Tier Conflict Taxonomy](#1-the-4-tier-conflict-taxonomy)
-1. [Tier 1 Recipes: Mechanical, File Moves & Symbol Renames](#2-tier-1-recipes-mechanical-file-moves--symbol-renames)
-1. [Tier 2 Recipes: Composing Orthogonal Intents](#3-tier-2-recipes-composing-orthogonal-intents)
-1. [Tier 3 Recipes: Routing 1-to-N Structural Splits](#4-tier-3-recipes-routing-1-to-n-structural-splits)
-1. [Tier 4 Protocol: Concise `/grill-me` Alignment](#5-tier-4-protocol-concise-grill-me-alignment)
+2. [Tier 1 Recipes: Mechanical, File Moves & Symbol Renames](#2-tier-1-recipes-mechanical-file-moves--symbol-renames)
+3. [Tier 2 Recipes: Composing Orthogonal Intents](#3-tier-2-recipes-composing-orthogonal-intents)
+4. [Tier 3 Recipes: Routing 1-to-N Structural Splits](#4-tier-3-recipes-routing-1-to-n-structural-splits)
+5. [Tier 4 Protocol: Concise `/grill-me` Alignment](#5-tier-4-protocol-concise-grill-me-alignment)
 
 ______________________________________________________________________
 
@@ -34,7 +34,7 @@ Resolve Tier 1 conflicts deterministically without prompting the user.
 When one branch moves a directory or file and edits it heavily, Git's similarity check may miss the rename and leave a `DU` (deleted by us, modified by them) or `UD` conflict at `<old_path>`:
 
 1. Locate the new file path on the target branch using `fd` or `merge_assistant.py analyze`.
-1. Run `merge-moved-file` to perform a 3-way `git merge-file` directly between `OURS:<new_path>`, `BASE:<old_path>`, and `THEIRS:<old_path>`, and remove `<old_path>`:
+2. Run `merge-moved-file` to perform a 3-way `git merge-file` directly between `OURS:<new_path>`, `BASE:<old_path>`, and `THEIRS:<old_path>`, and remove `<old_path>`:
    ```bash
    python3 scripts/merge_assistant.py merge-moved-file \
      --old-path agent_sdks/python/a2ui_core/CHANGELOG.md \
@@ -49,11 +49,11 @@ When one branch moves a directory or file and edits it heavily, Git's similarity
 When `OURS` renames a class, method, or function (`OldName` $\\to$ `NewName`) and `THEIRS` keeps `OldName` or adds new call sites to `OldName`:
 
 1. Confirm that `THEIRS` did not independently rename `OldName` to a third name.
-1. Find all remaining references to `OldName` introduced by `THEIRS`:
+2. Find all remaining references to `OldName` introduced by `THEIRS`:
    ```bash
    rg -l "\bOldName\b"
    ```
-1. Update those call sites and imports to `NewName`.
+3. Update those call sites and imports to `NewName`.
 
 ### 2.3. Imports, Lockfiles, and Generated Files
 
@@ -72,8 +72,8 @@ When both branches edit the same lines of a function for compatible reasons:
      --file typescript/web_core/src/rendering/data-context.ts \
      --output-dir /tmp/merge_blobs
    ```
-1. Diff `base` against `ours` to isolate transformation $f\_{\\text{ours}}$, and diff `base` against `theirs` to isolate transformation $f\_{\\text{theirs}}$.
-1. Apply $f\_{\\text{theirs}}$ onto the `ours` version so both behaviors are preserved (for example, keeping `OURS`'s multi-catalog lookup while adopting `THEIRS`'s depth-limit parameter and check).
+2. Diff `base` against `ours` to isolate transformation $f\_{\\text{ours}}$, and diff `base` against `theirs` to isolate transformation $f\_{\\text{theirs}}$.
+3. Apply $f\_{\\text{theirs}}$ onto the `ours` version so both behaviors are preserved (for example, keeping `OURS`'s multi-catalog lookup while adopting `THEIRS`'s depth-limit parameter and check).
 
 ______________________________________________________________________
 
@@ -85,8 +85,8 @@ When `OURS` splits a single file or class (`validator.yaml` or `Service`) into m
    ```bash
    git diff <base>..<theirs> -- conformance/core/validator.yaml | cat
    ```
-1. For each added or modified block in `THEIRS`, determine which split target on `OURS` owns that protocol version or responsibility.
-1. Apply the relevant delta to one or both split targets on `OURS`, then `git rm` the obsolete monolithic path.
+2. For each added or modified block in `THEIRS`, determine which split target on `OURS` owns that protocol version or responsibility.
+3. Apply the relevant delta to one or both split targets on `OURS`, then `git rm` the obsolete monolithic path.
 
 ______________________________________________________________________
 
@@ -98,10 +98,10 @@ When `merge_assistant.py analyze` or manual inspection identifies a **Tier 4 Int
 
 1. **Always Name Specific Branches & Repositories (Never Say "OURS" or "THEIRS")**:
    Users find abstract labels like `OURS` and `THEIRS` confusing when comparing diffs. In all questions, summaries, and option choices, **always state the concrete branch, ref, or repository name** (e.g. `v1_0` vs. `upstream/main`).
-1. **Never paste raw `<<<<<<<` / `=======` / `>>>>>>>` conflict blocks in chat.**
-1. **Cluster by Root Cause**: If one architectural decision affects 12 files, ask **one** question for the cluster, not 12 per-file questions.
-1. **Cap Batch Size at 2 to 4 Questions**: Present Tier 4 clusters in a single interactive question tool batch (or numbered chat prompt, ending the turn to wait for a reply).
-1. **Use the 3-Bullet Intent Discrepancy Brief**: Keep each question title/stem to three short lines:
+2. **Never paste raw `<<<<<<<` / `=======` / `>>>>>>>` conflict blocks in chat.**
+3. **Cluster by Root Cause**: If one architectural decision affects 12 files, ask **one** question for the cluster, not 12 per-file questions.
+4. **Cap Batch Size at 2 to 4 Questions**: Present Tier 4 clusters in a single interactive question tool batch (or numbered chat prompt, ending the turn to wait for a reply).
+5. **Use the 3-Bullet Intent Discrepancy Brief**: Keep each question title/stem to three short lines:
    - **Base**: 1 sentence stating original behavior at the common ancestor.
    - **Discrepancy**: 1 sentence contrasting `<target-branch>` (e.g. `v1_0`) intent vs. `<incoming-branch>` (e.g. `main`) intent.
    - **Impact**: Number of affected files or tests.
