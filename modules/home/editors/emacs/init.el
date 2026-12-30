@@ -99,7 +99,7 @@
   (desktop-base-file-name "emacs.desktop"))
 
 (use-package xclip
-  :if (and (not (display-graphic-p))
+  :if (and (or (not (display-graphic-p)) (daemonp))
            (or (executable-find "wl-copy")
                (executable-find "xclip")
                (executable-find "xsel")
@@ -107,7 +107,7 @@
   :custom (xclip-mode t))
 
 (use-package clipetty
-  :unless (display-graphic-p)
+  :if (or (not (display-graphic-p)) (daemonp))
   :custom (global-clipetty-mode t))
 
 (use-package evil
@@ -346,7 +346,7 @@
   (ultra-scroll-mode 1))
 
 (use-package xt-mouse
-  :unless (display-graphic-p)
+  :if (or (not (display-graphic-p)) (daemonp))
   :config
   (xterm-mouse-mode 1))
 

@@ -254,11 +254,11 @@ And finally, a little session management. This should automatically save and res
 
 ** Clipboard
 
-When running in a terminal on [[https://wayland.freedesktop.org/][Wayland]] or X11, [[https://elpa.gnu.org/packages/xclip.html][xclip]] hooks into local clipboard tools (=wl-copy=, =xclip=, =pbcopy=). GUI Emacs (=emacs-pgtk= / macOS) already handles the system clipboard natively, so both =xclip= and =clipetty= are gated to terminal sessions. We also check for an available clipboard binary before enabling =xclip-mode= so headless hosts don't error.
+When running in a terminal on [[https://wayland.freedesktop.org/][Wayland]] or X11, [[https://elpa.gnu.org/packages/xclip.html][xclip]] hooks into local clipboard tools (=wl-copy=, =xclip=, =pbcopy=). Standalone GUI Emacs (=emacs-pgtk= / macOS) handles the clipboard natively, so both =xclip= and =clipetty= stay off there. They stay enabled in terminal and daemon sessions so =emacsclient -t= works without getting in the way of GUI client frames (=emacsclient -c=). We also check for a local clipboard binary before enabling =xclip-mode= so headless hosts don't error.
 
 #+begin_src emacs-lisp
   (use-package xclip
-    :if (and (not (display-graphic-p))
+    :if (and (or (not (display-graphic-p)) (daemonp))
              (or (executable-find "wl-copy")
                  (executable-find "xclip")
                  (executable-find "xsel")
@@ -270,7 +270,7 @@ When running in a terminal on [[https://wayland.freedesktop.org/][Wayland]] or X
 
 #+begin_src emacs-lisp
   (use-package clipetty
-    :unless (display-graphic-p)
+    :if (or (not (display-graphic-p)) (daemonp))
     :custom (global-clipetty-mode t))
 #+end_src
 
@@ -712,11 +712,11 @@ We could rely on the scrollbars provided by Emacs, but for whatever reason, I wa
     (ultra-scroll-mode 1))
 #+end_src
 
-Emacs 31 only auto-enables =xterm-mouse-mode= on a hardcoded allowlist of terminals (which leaves out Ghostty, tmux, and Windows Terminal), so enable it explicitly for terminal sessions.
+Emacs 31 only auto-enables =xterm-mouse-mode= on a hardcoded allowlist of terminals (which leaves out Ghostty, tmux, and Windows Terminal), so enable it explicitly for terminal and daemon sessions. It only activates on TTY terminals, leaving GUI client frames alone.
 
 #+begin_src emacs-lisp
   (use-package xt-mouse
-    :unless (display-graphic-p)
+    :if (or (not (display-graphic-p)) (daemonp))
     :config
     (xterm-mouse-mode 1))
 #+end_src
