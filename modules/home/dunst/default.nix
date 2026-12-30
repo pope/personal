@@ -35,7 +35,7 @@ in
           alignment = "left";
           vertical_alignment = "center";
           ellipsize = "middle";
-          offset = "15x15";
+          offset = "(15, 15)";
           padding = 15;
           horizontal_padding = 15;
           text_icon_padding = 15;
@@ -63,7 +63,6 @@ in
           format = "%a\\n<b>%s</b>\\n%b";
           word_wrap = "yes";
           sort = "yes";
-          shrink = "no";
           indicate_hidden = "yes";
           sticky_history = "yes";
           ignore_newline = "no";
@@ -90,7 +89,7 @@ in
         urgency_critical = {
           background = "${base00}D0";
           foreground = base05;
-          frame_color = base0B;
+          frame_color = base08;
         };
         urgency_low = {
           background = "${base00}D0";
