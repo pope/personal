@@ -145,6 +145,7 @@
 
     darktable =
       let
+        ortLib = "${final.onnxruntime}/lib/libonnxruntime${final.stdenv.hostPlatform.extensions.sharedLibrary}";
         darktableBase = (withCpuTuning (prev.darktable.override { withAi = true; })).overrideAttrs (
           oldAttrs:
           {
@@ -173,7 +174,7 @@
           for bin in darktable darktable-cli; do
             if [ -e "$out/bin/$bin" ]; then
               wrapProgram "$out/bin/$bin" \
-                --add-flags "--conf plugins/ai/ort_library_path=${final.onnxruntime}/lib/libonnxruntime.so"
+                --add-flags "--conf plugins/ai/ort_library_path=${ortLib}"
             fi
           done
 

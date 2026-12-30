@@ -59,6 +59,7 @@ let
   version = "nightly-unstable-2026-12-24";
   rev = "45980b69bf45617097508ffc25bb575b0199b0e1";
   hash = "sha256-DoeDF8tu0IVzChfpXWroE42nQsebL1pqHkHD80TI2fI=";
+  ortLib = "${onnxruntime}/lib/libonnxruntime${stdenv.hostPlatform.extensions.sharedLibrary}";
 
   darktable-base = darktable.unwrapped.override { inherit withAi; };
 
@@ -123,7 +124,7 @@ stdenv.mkDerivation {
     exec "${darktable-unwrapped}/bin/darktable" \
       --configdir "$CONFIG_DIR" \
       --cachedir "$CACHE_DIR" \
-      --conf plugins/ai/ort_library_path="${onnxruntime}/lib/libonnxruntime.so" \
+      --conf plugins/ai/ort_library_path="${ortLib}" \
       "$@"
     EOF
     chmod +x $out/bin/darktable-nightly
@@ -133,10 +134,11 @@ stdenv.mkDerivation {
     set -euo pipefail
     CONFIG_DIR="''${XDG_CONFIG_HOME:-$HOME/.config}/darktable-nightly"
     CACHE_DIR="''${XDG_CACHE_HOME:-$HOME/.cache}/darktable-nightly"
+    mkdir -p "$CONFIG_DIR" "$CACHE_DIR"
     exec "${darktable-unwrapped}/bin/darktable-cli" \
       --configdir "$CONFIG_DIR" \
       --cachedir "$CACHE_DIR" \
-      --conf plugins/ai/ort_library_path="${onnxruntime}/lib/libonnxruntime.so" \
+      --conf plugins/ai/ort_library_path="${ortLib}" \
       "$@"
     EOF
     chmod +x $out/bin/darktable-cli-nightly
