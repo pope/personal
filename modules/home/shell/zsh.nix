@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.my.home.shell.zsh;
@@ -32,9 +37,9 @@ in
 
         (lib.mkOrder 550 # sh
           ''
-            if [ -e /opt/homebrew/bin/brew ]
+            if [ -x /opt/homebrew/bin/brew ]
             then
-              fpath+=($(brew --prefix)/share/zsh/site-functions)
+              fpath+=("$(/opt/homebrew/bin/brew --prefix)/share/zsh/site-functions")
             fi
           ''
         )
@@ -69,8 +74,10 @@ in
       };
       shellAliases = {
         "l" = "eza";
-        "ls" = "ls --color=auto";
         "tree" = "eza -T";
+      }
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        "ls" = "ls --color=auto";
       };
       syntaxHighlighting = {
         enable = true;
