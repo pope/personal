@@ -158,7 +158,6 @@ in
 
       "uwsm/env".text = # sh
         ''
-          export WLR_NO_HARDWARE_CURSORS=1
           # Hint electron apps to use wayland
           export NIXOS_OZONE_WL=1
         '';
