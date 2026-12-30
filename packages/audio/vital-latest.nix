@@ -72,6 +72,11 @@ stdenv.mkDerivation (_finalAttrs: {
     libx11
   ];
 
+  # Vital dlopens libcurl at runtime in both standalone and CLAP/VST/VST3 plugins.
+  appendRunpaths = [
+    (lib.makeLibraryPath [ curl ])
+  ];
+
   dontBuild = true;
 
   unpackPhase = ''
@@ -96,7 +101,6 @@ stdenv.mkDerivation (_finalAttrs: {
     wrapProgram $out/bin/Vital \
       --prefix LD_LIBRARY_PATH : "${
         lib.makeLibraryPath [
-          curl
           libjack2
         ]
       }" \
