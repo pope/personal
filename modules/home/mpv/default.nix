@@ -99,7 +99,7 @@ in
       }
       // lib.optionalAttrs cfg.vulkan.enable {
         gpu-api = "vulkan";
-        gpu-context = "waylandvk";
+        gpu-context = "auto";
       };
 
       bindings =
@@ -115,7 +115,7 @@ in
           (mkBinding defs.fsr)
           (mkBinding defs.nvscaler)
 
-          (mkBinding defs.crtGuestAdvancedNtsc)
+          (mkBinding defs.crtHyllian)
           (mkBinding defs.crtLottes)
 
           (lib.mkIf cfg.hqSettings.enable (mkBinding defs.anime4kAHq))
@@ -146,7 +146,7 @@ in
           (mkProfile defs.fsr)
           (mkProfile defs.nvscaler)
 
-          (mkProfile defs.crtGuestAdvancedNtsc)
+          (mkProfile defs.crtHyllian)
           (mkProfile defs.crtLottes)
 
           (mkProfile defs.anime4kAHq)

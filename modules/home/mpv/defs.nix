@@ -132,7 +132,7 @@ in
 
   # CRT
 
-  crtGuestAdvancedNtsc = mkProfileDef {
+  crtHyllian = mkProfileDef {
     name = "crt-hyllian";
     desc = "CRT (Hyllian)";
     shortcut = "g-V";
