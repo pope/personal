@@ -45,35 +45,23 @@ in
         openFirewall = false; # 7878
         settings.server.bindaddress = "127.0.0.1";
       };
-      readarr = {
-        inherit group user;
-        enable = false;
-        openFirewall = false; # 8787
-      };
       sonarr = {
         inherit group user;
         enable = true;
         openFirewall = false; # 8989
         settings.server.bindaddress = "127.0.0.1";
       };
-      whisparr = {
-        inherit group user;
-        enable = false;
-        openFirewall = false; # 6969
-      };
     };
 
     # Harden privileges and isolate home directory access since the services run as mainUser.
     systemd.services =
       lib.genAttrs
-        (builtins.filter (name: config.services.${name}.enable) [
+        [
           "lidarr"
           "prowlarr"
           "radarr"
-          "readarr"
           "sonarr"
-          "whisparr"
-        ])
+        ]
         (name: {
           serviceConfig = {
             NoNewPrivileges = true;
