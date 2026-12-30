@@ -1,3 +1,9 @@
+---
+trigger: glob
+globs: '**/packages/termui_flutter/**'
+description: Bounded caches, Flutter widget lifecycle, and platform input guardrails for packages/termui_flutter.
+---
+
 # Caches, Bounds, Flutter Lifecycle & Input (`packages/termui_flutter`)
 
 ## Bounded Caches, LRU & Recycle Pools

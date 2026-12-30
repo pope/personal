@@ -1,3 +1,9 @@
+---
+trigger: glob
+globs: '**/packages/termui*/**/*.dart, **/packages/pty2/**/*.dart, **/apps/fterm/**/*.dart, **/apps/termui_cast/**/*.dart, **/termui/tool/**/*.dart, **/packages/pty2/src/**, **/packages/termui_audio/src/**, **/apps/fterm/**/*.cpp, **/apps/fterm/**/*.cc, **/apps/fterm/**/*.h, **/apps/fterm/**/*.swift'
+description: Disposal, resource ownership, async races, and stream lifecycle guardrails for termui and fterm.
+---
+
 # Disposal, Resource Ownership, Async Races & Stream Lifecycles
 
 Apply these checks whenever code holds disposables, subscribes to streams or listeners, manages OS/native resources, or performs work across `await` boundaries.

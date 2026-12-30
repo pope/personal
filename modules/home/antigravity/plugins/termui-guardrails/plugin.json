@@ -1,0 +1,4 @@
+{
+  "name": "termui-guardrails",
+  "description": "Glob-triggered engineering and PR-review guardrails for the termui monorepo, termui_cast, and fterm app."
+}

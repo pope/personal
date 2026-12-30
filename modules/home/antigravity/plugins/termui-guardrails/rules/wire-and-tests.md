@@ -1,4 +1,10 @@
-# Wire Validation, Dart API Hygiene & Tests (`termui`, `termui_cast`, All Tests)
+---
+trigger: glob
+globs: '**/packages/termui/**, **/apps/termui_cast/**, **/packages/termui_test/**, **/packages/termui*/**/test/**, **/packages/pty2/**/test/**, **/apps/fterm/**/test/**, **/apps/fterm/test_bundles/**, **/apps/fterm/**/RunnerTests/**'
+description: Wire validation and mutation-resistant test guardrails for termui, termui_cast, and test suites.
+---
+
+# Wire Validation & Tests (`termui`, `termui_cast`, All Tests)
 
 ## Wire Protocol, Bounds & Validation
 
@@ -8,21 +14,6 @@
 - **Whitelist allowed formats explicitly**: Never fall through from "not format A" into assuming raw format B. Explicitly require every accepted format so compressed or unknown values fail cleanly.
 - **Never emit new wire values on an unchanged protocol version**: Older relays and clients reject unknown enum/format values with `ProtocolFormatException`. Either normalize at the boundary or bump `protocolVersion` and downgrade for older peers.
 - **Fail fast instead of silently clamping**: Reject `<= 0` budgets/counts with `RangeError` (and matching widget `assert`s) rather than clamping to `1`. Use `ArgumentError.notNull('param')` over `!` when a parameter is nullable in one mode. Prefer invariant `assert`s over `max(0, ...)` on strictly accounted counters, unless matching an existing local pattern.
-
-## Public API Hygiene & Dart 3 Idioms
-
-- **Make invalid states unrepresentable**: Avoid parallel boolean + nullable fields (`({bool claimed, int? fd})`) or paired `replaceFoo` + `foo` flags. Use a Dart 3 `sealed class` or a nullable record (`({int? preopenedFd})?`) so impossible combinations cannot be constructed.
-- **Keep public APIs minimal and honest**:
-  - Annotate test-only seams, clock hooks, and widget injection hooks with `@visibleForTesting`.
-  - Keep single-use constants and internal multipliers private.
-  - Ensure exported sub-interfaces `implements` their base interface and document stream/lifecycle contracts in dartdoc.
-  - Avoid dummy no-op callbacks paired with string-ID sniffing; model capabilities with typed fields.
-  - Remove dead fields, unused parameters, and unreachable code.
-- **Use modern Dart consistently**:
-  - Use dot-shorthands (`.dark`, `.min`, `.notFound`) consistently within a file/function when the context type is known.
-  - Prefer collection-`for`/`if`/spreads over `.map(...).where(...).toList()` chains and `Uint32List.fromList`.
-  - Prefer `if (value case final v? when v.isNotEmpty)` and tuple pattern matching over null checks + `!`.
-  - Prefer `map[key] ??= value` over `putIfAbsent` for non-nullable map values, and `[f1, f2].wait` over `Future.wait<T>([...])`.
 
 ## Mutation-Resistant & Deterministic Testing
 

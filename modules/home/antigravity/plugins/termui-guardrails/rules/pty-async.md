@@ -1,3 +1,9 @@
+---
+trigger: glob
+globs: '**/packages/termui_pty/**, **/packages/pty2/**'
+description: PTY, terminal emulation, untrusted media/path security, and POSIX/FFI guardrails for termui_pty and pty2.
+---
+
 # PTY, Terminal Emulation, Media Security & POSIX/FFI (`termui_pty`, `pty2`)
 
 ## Untrusted Input, Media & Path Security
