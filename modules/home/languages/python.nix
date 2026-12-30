@@ -16,9 +16,12 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = with pkgs; [
       pyright
-      python313Packages.pyls-isort
-      python313Packages.python-lsp-server
-      python313
+      (python3.withPackages (
+        ps: with ps; [
+          pyls-isort
+          python-lsp-server
+        ]
+      ))
     ];
   };
 }
