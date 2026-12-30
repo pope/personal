@@ -508,7 +508,9 @@
     (set-face-attribute 'markdown-ts-table-header nil
                         :inherit 'markdown-ts-table :weight 'bold)
     (set-face-attribute 'markdown-ts-table-delimiter-cell nil
-                        :inherit '(markdown-ts-table shadow))))
+                        :inherit '(markdown-ts-table shadow))
+    (when (facep 'markdown-ts-appear-table)
+      (set-face-attribute 'markdown-ts-appear-table nil :inherit 'fixed-pitch))))
 
 (add-hook 'enable-theme-functions #'pope-set-document-faces)
 (pope-set-document-faces)
@@ -551,4 +553,67 @@
   ;; Ensure `org-level-*' and `org-block' faces exist even if Org has not
   ;; loaded yet, so `markdown-ts-*' inherits theme colors and heading sizes.
   (require 'org-faces)
+  (pope-set-document-faces))
+
+(defun pope--markdown-merman-render (_language code theme callback)
+  "Render Mermaid CODE with `merman-svg' using THEME, then invoke CALLBACK.
+_LANGUAGE is supplied by `markdown-ts-appear-diagram-renderers'.
+Return a zero-argument cancellation function."
+  (let* ((directory (make-temp-file "markdown-ts-appear-merman-" t))
+         (default-directory (file-name-as-directory directory))
+         (input (expand-file-name "diagram.mmd" directory))
+         (output (expand-file-name "diagram.svg" directory))
+         (log (generate-new-buffer " *markdown-ts-appear-merman*"))
+         (cleanup (lambda ()
+                    (when (buffer-live-p log) (kill-buffer log))
+                    (ignore-errors (delete-directory directory t)))))
+    (condition-case err
+        (progn
+          (let ((coding-system-for-write 'utf-8-unix))
+            (with-temp-file input (insert code)))
+          (let ((process
+                 (make-process
+                  :name "markdown-ts-appear-diagram-merman"
+                  :buffer log
+                  :noquery t
+                  :connection-type 'pipe
+                  :coding 'utf-8-unix
+                  :command (list "merman-svg" input theme output)
+                  :sentinel
+                  (lambda (proc _event)
+                    (when (memq (process-status proc) '(exit signal))
+                      (set-process-sentinel proc #'ignore)
+                      (unwind-protect
+                          (let (svg error)
+                            (condition-case err
+                                (if (and (zerop (process-exit-status proc))
+                                         (file-readable-p output))
+                                    (with-temp-buffer
+                                      (set-buffer-multibyte nil)
+                                      (insert-file-contents-literally output)
+                                      (setq svg (buffer-string)))
+                                  (setq error
+                                        (with-current-buffer log
+                                          (string-trim (buffer-string)))))
+                              (error (setq error (error-message-string err))))
+                            (funcall callback svg error))
+                        (funcall cleanup)))))))
+            (lambda ()
+              (when (process-live-p process)
+                (signal-process process 'SIGTERM)))))
+      (error
+       (funcall cleanup)
+       (funcall callback nil (error-message-string err))
+       nil))))
+
+(use-package markdown-ts-appear
+  :commands (markdown-ts-appear-mode)
+  :init
+  (add-hook 'markdown-ts-mode-hook #'markdown-ts-appear-mode 10)
+  :custom
+  (markdown-ts-appear-diagram-renderers
+   (when (and (image-type-available-p 'svg)
+              (executable-find "merman-svg"))
+     '(("mermaid" . pope--markdown-merman-render))))
+  :config
   (pope-set-document-faces))

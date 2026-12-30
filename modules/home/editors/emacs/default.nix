@@ -7,6 +7,73 @@
 
 let
   cfg = config.my.home.editors.emacs;
+
+  merman = pkgs.typstPackages.merman;
+  typstWithMerman = pkgs.typst.withPackages (_: [ merman ]);
+
+  # Browser-free Mermaid-to-SVG helper backed by Typst + typstPackages.merman,
+  # used by markdown-ts-appear's diagram renderer.
+  mermanSvg = pkgs.writeShellApplication {
+    name = "merman-svg";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+      typstWithMerman
+    ];
+    text = ''
+      input="$(realpath -e -- "''${1:?usage: merman-svg <input.mmd> [theme] [output.svg]}")"
+      theme="''${2:-default}"
+      output="''${3:-}"
+      root="''${input%/*}"
+      file="/''${input##*/}"
+
+      tmp="$(mktemp)"
+      typst_pid=""
+      cleanup() {
+        if [ -n "$typst_pid" ]; then
+          kill "$typst_pid" 2>/dev/null || true
+        fi
+        rm -f "$tmp"
+      }
+      trap cleanup EXIT
+      trap 'exit 143' TERM
+      trap 'exit 130' INT
+
+      typst eval \
+        --ignore-system-fonts \
+        --ignore-embedded-fonts \
+        --root "$root" \
+        --input "file=$file" \
+        --input "theme=$theme" \
+        '
+          import "@preview/merman:${merman.version}": mermaid-result
+          mermaid-result(
+            read(sys.inputs.file),
+            theme-name: sys.inputs.theme,
+            site-config: (htmlLabels: false),
+            background: "transparent",
+            pipeline: "resvg-safe",
+          )
+        ' >"$tmp" &
+      typst_pid=$!
+      wait "$typst_pid"
+      typst_pid=""
+
+      svg="$(
+        jq -r '
+          if .ok then .svg
+          else ((.message // .code_name // "merman render failed") + "\n") | halt_error(1)
+          end
+        ' "$tmp"
+      )"
+
+      if [ -n "$output" ]; then
+        printf '%s\n' "$svg" >"$output"
+      else
+        printf '%s\n' "$svg"
+      fi
+    '';
+  };
 in
 {
   options.my.home.editors.emacs = {
@@ -79,6 +146,7 @@ in
       };
 
       packages = with pkgs; [
+        mermanSvg
         sops
       ];
     };
@@ -115,6 +183,7 @@ in
           ligature
           magit
           marginalia
+          markdown-ts-appear
           minions
           multiple-cursors
           nerd-icons
