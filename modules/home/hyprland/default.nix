@@ -89,7 +89,5 @@ in
     xresources.properties = lib.mkIf (cfg.dpiScale != 1) {
       "Xft.dpi" = 96 * cfg.dpiScale;
     };
-
-    systemd.user.targets.hyprland-session.Unit.Wants = [ "xdg-desktop-autostart.target" ];
   };
 }

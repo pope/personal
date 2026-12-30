@@ -42,12 +42,7 @@ in
     };
 
     security = {
-      pam.services = {
-        greetd = {
-          inherit enableGnomeKeyring;
-        };
-        hyprlock = { };
-      };
+      pam.services.hyprlock = { };
       polkit.enable = true;
     };
 
