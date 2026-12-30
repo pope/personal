@@ -252,15 +252,17 @@ with colors;
       workspace =
         num:
         let
-          n = toString num;
+          key = toString (if num == 10 then 0 else num);
+          ws = toString num;
         in
-        b "SUPER + ${n}" (mkLuaInline "hl.dsp.focus({ workspace = ${n} })");
+        b "SUPER + ${key}" (mkLuaInline "hl.dsp.focus({ workspace = ${ws} })");
       workspaceMove =
         num:
         let
-          n = toString num;
+          key = toString (if num == 10 then 0 else num);
+          ws = toString num;
         in
-        b "SUPER + SHIFT + ${n}" (mkLuaInline "hl.dsp.window.move({ workspace = ${n} })");
+        b "SUPER + SHIFT + ${key}" (mkLuaInline "hl.dsp.window.move({ workspace = ${ws} })");
     in
     map (x: { _args = x; }) [
       (b "SUPER + Q" (mkLuaInline "hl.dsp.window.close()"))
@@ -312,7 +314,7 @@ with colors;
       (workspace 7)
       (workspace 8)
       (workspace 9)
-      (workspace 0)
+      (workspace 10)
 
       (workspaceMove 1)
       (workspaceMove 2)
@@ -323,7 +325,7 @@ with colors;
       (workspaceMove 7)
       (workspaceMove 8)
       (workspaceMove 9)
-      (workspaceMove 0)
+      (workspaceMove 10)
 
       (b "SUPER + mouse_down" (mkLuaInline "hl.dsp.focus({ workspace = 'e+1' })"))
       (b "SUPER + mouse_up" (mkLuaInline "hl.dsp.focus({ workspace = 'e-1' })"))
