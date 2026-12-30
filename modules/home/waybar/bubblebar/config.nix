@@ -144,7 +144,7 @@ in
       states = {
         good = 95;
         warning = 30;
-        critical = 1;
+        critical = 15;
       };
       format = "{capacity}% {icon}";
       format-full = "{capacity}% {icon}";

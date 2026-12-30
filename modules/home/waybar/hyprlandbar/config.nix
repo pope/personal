@@ -43,7 +43,7 @@ in
 
     clock = {
       format = "󱑍 {:%H:%M}";
-      tooltip = "true";
+      tooltip = true;
       tooltip-format = ''
         <big>{:%Y %B}</big>
         <tt><small>{calendar}</small></tt>'';
@@ -58,7 +58,7 @@ in
       on-scroll-down = "${hyprctl} dispatch workspace e+1";
       format = " ";
       on-click = "activate";
-      show-special = "false";
+      show-special = false;
       sort-by-number = true;
       persistent-workspaces = {
         "*" = 8;
