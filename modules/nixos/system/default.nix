@@ -66,7 +66,11 @@ in
       # Enable the OpenSSH daemon.
       openssh = {
         enable = true;
-        settings.PasswordAuthentication = false;
+        settings = {
+          KbdInteractiveAuthentication = false;
+          PasswordAuthentication = false;
+          PermitRootLogin = "no";
+        };
       };
     };
   };

@@ -121,7 +121,7 @@
   time.hardwareClockInLocalTime = true;
 
   virtualisation.docker.enable = true;
-  users.users.pope.extraGroups = [ "docker" ];
+  users.users.${config.my.nixos.mainUser}.extraGroups = [ "docker" ];
 
   musnix.enable = true;
   my.nixos = {
