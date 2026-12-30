@@ -52,7 +52,10 @@
 
   my.home = {
     editors = {
-      emacs.enable = true;
+      emacs = {
+        enable = true;
+        package = pkgs.emacs;
+      };
       neovim.enable = true;
       zed.enable = true;
     };
