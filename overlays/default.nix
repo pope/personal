@@ -114,19 +114,11 @@
     # TODO(pope): Remove once skia-aseprite builds with clang 23 in nixpkgs/nixos-unstable.
     aseprite = final.stable.aseprite;
 
-    # TODO(pope): Remove once gnustep-base / unar build failure (nixpkgs#607173, #607207) is fixed in nixpkgs/nixos-unstable.
-    bottles = final.stable.bottles;
+    # TODO(pope): Remove once libmediainfo builds against libzen 0.4.42 in nixpkgs/nixos-unstable.
+    mediainfo = final.stable.mediainfo;
 
     # TODO(pope): Remove once wheel-0.48 / puddletag missing packaging dep is fixed in nixpkgs/nixos-unstable.
     puddletag = final.stable.puddletag;
-
-    # TODO(pope): Remove once handbrake's ffmpeg-full patch A26 conflict is fixed in nixpkgs/nixos-unstable.
-    handbrake = final.stable.handbrake;
-
-    # TODO(pope): Remove once glances 5.0.0.1 metadata version mismatch is fixed in nixpkgs/nixos-unstable.
-    glances = prev.glances.overridePythonAttrs (_old: {
-      pythonMetadataCheckPhase = "true";
-    });
 
     emacsPackagesFor =
       emacs:
@@ -219,21 +211,6 @@
   }
   // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
     gamescope = withCpuTuning prev.gamescope;
-
-    # TODO(pope): Remove once xone >= 0.6.1 lands in nixpkgs/nixos-unstable (fixes Linux 7.4 snd_card_free_on_error removal).
-    linuxPackages_latest = prev.linuxPackages_latest.extend (
-      _lfinal: lprev: {
-        xone = lprev.xone.overrideAttrs (_oldAttrs: rec {
-          version = "0.6.1";
-          src = final.fetchFromGitHub {
-            owner = "dlundqvist";
-            repo = "xone";
-            tag = "v${version}";
-            hash = "sha256-fSxR+lW9yH1CElmBn95wKSxJcXIxQgpsTzxrglc09rU=";
-          };
-        });
-      }
-    );
 
     ghostty =
       (self.inputs.ghostty.packages.${prev.stdenv.hostPlatform.system}.default.override {

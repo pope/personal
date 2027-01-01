@@ -103,15 +103,7 @@
             deadnix.enable = true;
             mdformat = {
               enable = true;
-              # TODO(pope): Remove once mdformat-frontmatter allows flit_core >= 4 in nixpkgs/nixos-unstable.
-              plugins = ps: [
-                (ps.mdformat-frontmatter.overridePythonAttrs (old: {
-                  postPatch = (old.postPatch or "") + ''
-                    substituteInPlace pyproject.toml \
-                      --replace-fail 'flit_core >=2,<4' 'flit_core >=2'
-                  '';
-                }))
-              ];
+              plugins = ps: [ ps.mdformat-frontmatter ];
               settings.number = true;
             };
             nixfmt.enable = true;

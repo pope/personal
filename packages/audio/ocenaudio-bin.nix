@@ -13,11 +13,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "ocenaudio-bin";
-  version = "3.22.5";
+  version = "3.22.6";
 
   src = fetchurl {
     url = "https://www.ocenaudio.com/downloads/index.php/ocenaudio_universal.dmg?version=v${version}";
-    hash = "sha256-W7MXD+ilP4ib61Da1INyd1y/4/JlUUeY2RsMY040QGQ=";
+    hash = "sha256-QodmEWyARYwyxfRKmc31LvNDmtqNc1YeSVlVXL27Ecw=";
   };
 
   sourceRoot = ".";

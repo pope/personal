@@ -56,9 +56,9 @@
 }:
 
 let
-  version = "nightly-unstable-2026-12-24";
-  rev = "45980b69bf45617097508ffc25bb575b0199b0e1";
-  hash = "sha256-DoeDF8tu0IVzChfpXWroE42nQsebL1pqHkHD80TI2fI=";
+  version = "nightly-unstable-2026-12-31";
+  rev = "69237f1f0a3ad7b22647bde4f0aa21d9460ff90d";
+  hash = "sha256-Z5auAmNJXKqR62LyGInPej24Q1u7la/U5nyDoq4AXf8=";
   ortLib = "${onnxruntime}/lib/libonnxruntime${stdenv.hostPlatform.extensions.sharedLibrary}";
 
   darktable-base = darktable.unwrapped.override { inherit withAi; };
