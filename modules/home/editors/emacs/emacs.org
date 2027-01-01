@@ -1177,6 +1177,89 @@ For Mermaid blocks, Nix provides a =merman-svg= script (=typst= + =typstPackages
     (pope-set-document-faces))
 #+end_src
 
+*** Wrapped List Alignment
+
+Under =visual-line-mode=, wrapped list lines flush back to column 0 by default. Built-in =visual-wrap-prefix-mode= handles list prefixes, but it runs after font-lock and clobbers =markdown-ts-appear='s code-block =wrap-prefix= and block-quote =▎= markers, and proportional spaces still drift left under =variable-pitch-mode=.
+
+Instead, I add a small tree-sitter font-lock rule scoped to =list_item= paragraph lines (leaving code blocks, tables, and block quotes to =markdown-ts-appear=). Because it runs inside =treesit-font-lock=, it stays in sync with =markdown-ts-appear= whenever bullets or checkboxes are revealed or hidden at point. It gives each list prefix =fixed-pitch= and sets =wrap-prefix= to the matching number of =fixed-pitch= spaces.
+
+#+begin_src emacs-lisp
+  (defun pope--markdown-prefix-width (beg end)
+    "Return displayed column width between BEG and END, respecting `display'."
+    (let ((pos beg)
+          (width 0))
+      (while (< pos end)
+        (let* ((disp (get-text-property pos 'display))
+               (next (next-single-property-change pos 'display nil end)))
+          (setq width (+ width
+                         (if (stringp disp)
+                             (string-width disp)
+                           (string-width
+                            (buffer-substring-no-properties pos next))))
+                pos next)))
+      width))
+
+  (defun pope--markdown-clear-list-wrap (beg end)
+    "Clear list `wrap-prefix' properties set by `pope--markdown-fontify-list-wrap'."
+    (with-silent-modifications
+      (let ((pos beg))
+        (while (< pos end)
+          (let ((next (next-single-property-change
+                       pos 'pope--markdown-list-wrap nil end)))
+            (when (get-text-property pos 'pope--markdown-list-wrap)
+              (remove-text-properties
+               pos next '(wrap-prefix nil pope--markdown-list-wrap nil)))
+            (setq pos next))))))
+
+  (defun pope--markdown-fontify-list-wrap (node _override start end &rest _)
+    "Set fixed-pitch `wrap-prefix' on paragraph lines directly inside list NODE."
+    (unless (treesit-parent-until node "\\`block_quote\\'" t)
+      (save-excursion
+        (let ((count (treesit-node-child-count node)))
+          (dotimes (i count)
+            (let ((child (treesit-node-child node i)))
+              (when (equal (treesit-node-type child) "paragraph")
+                (let ((pstart (treesit-node-start child))
+                      (pend (treesit-node-end child)))
+                  (when (and (< pstart end) (> pend start))
+                    (goto-char (max start pstart))
+                    (forward-line 0)
+                    (let ((limit (min end pend)))
+                      (while (< (point) limit)
+                        (let* ((bol (point))
+                               (eol (pos-eol))
+                               (text-beg
+                                (if (and (<= bol pstart) (< pstart eol))
+                                    pstart
+                                  (save-excursion
+                                    (skip-chars-forward " \t" eol)
+                                    (point)))))
+                          (when (and (< text-beg eol) (> text-beg bol))
+                            (add-face-text-property bol text-beg 'fixed-pitch t)
+                            (let ((width (pope--markdown-prefix-width bol text-beg)))
+                              (add-text-properties
+                               bol eol
+                               (list 'wrap-prefix
+                                     (propertize (make-string width ?\s)
+                                                 'face 'fixed-pitch)
+                                     'pope--markdown-list-wrap t)))))
+                        (forward-line 1))))))))))))
+
+  (defun pope--markdown-enable-list-wrap ()
+    "Enable hanging-indent `wrap-prefix' on list items in `markdown-ts-mode'."
+    (when (treesit-parser-list nil 'markdown)
+      (treesit-add-font-lock-rules
+       (treesit-font-lock-rules
+        :language 'markdown
+        :feature 'pope-list-wrap
+        :override t
+        '((list_item) @pope--markdown-fontify-list-wrap)))
+      (add-function :before (local 'font-lock-unfontify-region-function)
+                    #'pope--markdown-clear-list-wrap)))
+
+  (add-hook 'markdown-ts-mode-hook #'pope--markdown-enable-list-wrap 5)
+#+end_src
+
 * Email
 
 TODO(pope): Talk about notmuch
