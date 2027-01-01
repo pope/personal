@@ -118,6 +118,7 @@
       ghostty = {
         enable = true;
         fontSize = 10;
+        shaders.enable = true;
       };
       kitty = {
         enable = true;

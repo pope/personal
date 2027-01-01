@@ -21,9 +21,42 @@ in
         The font size to use
       '';
     };
+    shaders = {
+      enable = lib.mkEnableOption "Ghostty custom shaders";
+      animation = lib.mkOption {
+        type = lib.types.enum [
+          "true"
+          "false"
+          "always"
+        ];
+        default = "true";
+        description = ''
+          Value for Ghostty's custom-shader-animation setting.
+          Using "always" avoids paused cursor-trail frames on unfocus when
+          using a line cursor, at the cost of higher GPU/battery usage on
+          unfocused surfaces.
+        '';
+      };
+      files = lib.mkOption {
+        type = lib.types.listOf (lib.types.either lib.types.path lib.types.str);
+        default = [
+          "${pkgs.ghostty-cursor-trails}/share/ghostty-cursor-trails/boo-cursor.glsl"
+        ];
+        description = ''
+          List of GLSL shader paths to load via Ghostty's custom-shader setting.
+        '';
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = !cfg.shaders.enable || cfg.shaders.files != [ ];
+        message = "my.home.terminals.ghostty.shaders.files must not be empty when shaders.enable is true.";
+      }
+    ];
+
     programs.ghostty = {
       enable = true;
       package =
@@ -48,6 +81,9 @@ in
           background-opacity = 0.85;
           command = lib.mkIf (loginShell != null) loginShell;
           config-file = [ "?overrides" ];
+          cursor-style = "bar";
+          custom-shader = lib.mkIf cfg.shaders.enable cfg.shaders.files;
+          custom-shader-animation = lib.mkIf cfg.shaders.enable cfg.shaders.animation;
           font-family = [
             ""
             "monospace"
@@ -56,6 +92,15 @@ in
           window-decoration = "auto";
           window-theme = "ghostty";
         };
+    };
+
+    # Adding these so if we want to play around with shaders in the override,
+    # it's available. For tuning any of these, we have to make a copy and load that.
+    xdg.configFile = {
+      "ghostty/shaders/cursor-shaders".source = "${pkgs.cursor-shaders}/share/cursor-shaders/ghostty";
+      "ghostty/shaders/ghostty-cursor-trails".source =
+        "${pkgs.ghostty-cursor-trails}/share/ghostty-cursor-trails";
+      "ghostty/shaders/ghostty-shaders".source = "${pkgs.ghostty-shaders}/share/ghostty-shaders";
     };
   };
 }
