@@ -59,6 +59,10 @@
 
   services.fwupd.enable = true;
 
+  systemd.oomd.enableSystemSlice = true;
+
+  zramSwap.enable = true;
+
   my.nixos = {
     gpu.intel.enable = true;
     nfs.host.enable = true;
