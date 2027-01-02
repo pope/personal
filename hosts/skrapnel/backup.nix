@@ -117,6 +117,9 @@ in
       serviceConfig = {
         Type = "oneshot";
         ExecStart = lib.getExe backupScript;
+        Nice = 19;
+        CPUSchedulingPolicy = "idle";
+        IOSchedulingClass = "idle";
       };
     };
 
