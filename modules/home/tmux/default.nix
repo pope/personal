@@ -58,7 +58,9 @@ in
       ];
       extraConfig = # tmux
         ''
-          set-option -sa terminal-features ',alacritty*:RGB,foot*:RGB,xterm-*:RGB'
+          set-option -sa terminal-features ',alacritty*:RGB:extkeys,foot*:RGB:extkeys,xterm-*:RGB:extkeys'
+          set -s extended-keys on
+          set -s extended-keys-format csi-u
 
           set -g allow-passthrough on
           set -ga update-environment TERM
