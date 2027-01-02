@@ -218,7 +218,12 @@
       }).overrideAttrs
         (
           oldAttrs:
-          prev.lib.optionalAttrs prev.stdenv.hostPlatform.isx86_64 {
+          {
+            patches = (oldAttrs.patches or [ ]) ++ [
+              ./patches/ghostty-cursor-shader-animation.patch
+            ];
+          }
+          // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isx86_64 {
             zigBuildFlags =
               (prev.lib.filter (flag: !(prev.lib.hasPrefix "-Dcpu=" flag)) (oldAttrs.zigBuildFlags or [ ]))
               ++ [

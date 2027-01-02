@@ -28,10 +28,13 @@ in
           "true"
           "false"
           "always"
+          "cursor"
         ];
-        default = "true";
+        default = if pkgs.stdenv.hostPlatform.isDarwin then "true" else "cursor";
         description = ''
           Value for Ghostty's custom-shader-animation setting.
+          "cursor" (patched Linux builds only) animates for ~600ms after cursor
+          movement and then parks the render timer at 0 FPS while idle.
           Using "always" avoids paused cursor-trail frames on unfocus when
           using a line cursor, at the cost of higher GPU/battery usage on
           unfocused surfaces.

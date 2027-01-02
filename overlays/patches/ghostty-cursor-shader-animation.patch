@@ -1,0 +1,65 @@
+--- a/src/config/Config.zig
++++ b/src/config/Config.zig
+@@ -5582,6 +5582,7 @@
+     false,
+     true,
+     always,
++    cursor,
+ };
+ 
+ /// Valid values for macos-non-native-fullscreen
+--- a/src/renderer/generic.zig
++++ b/src/renderer/generic.zig
+@@ -201,6 +201,14 @@
+         /// This is used when updating custom shader uniforms.
+         last_frame_time: ?std.Io.Timestamp = null,
+ 
++        /// Timestamp when the cursor most recently changed for `cursor`
++        /// custom-shader-animation mode.
++        last_cursor_change_time: ?std.Io.Timestamp = null,
++
++        /// True while a cursor-triggered custom shader animation is in flight
++        /// and still needs animation wakes.
++        cursor_animation_active: bool = false,
++
+         /// The font structures.
+         font_grid: *font.SharedGrid,
+         font_shaper: font.Shaper,
+@@ -1108,6 +1116,10 @@
+         /// i.e. 120fps, and the floor for any animation wake delay.
+         pub const draw_interval_ms: u64 = 8;
+ 
++        /// How long `custom-shader-animation = cursor` keeps drawing after the
++        /// last cursor change before parking the animation timer.
++        pub const cursor_animation_duration_ns = 600 * std.time.ns_per_ms;
++
+         /// A point in the future when the renderer needs to be driven
+         /// again to keep animating, and what kind of drive it needs.
+         pub const AnimationWake = struct {
+@@ -1142,6 +1154,7 @@
+                     .false => null,
+                     .always => draw_interval_ms,
+                     .true => if (self.focused) draw_interval_ms else null,
++                    .cursor => if (self.cursor_animation_active) draw_interval_ms else null,
+                 };
+             };
+ 
+@@ -2537,6 +2550,18 @@
+                     uniforms.current_cursor = new_cursor;
+                     uniforms.current_cursor_color = cursor_color;
+                     uniforms.cursor_change_time = uniforms.time;
++                    self.last_cursor_change_time = now;
++                    self.cursor_animation_active = true;
++                }
++            }
++
++            if (self.cursor_animation_active) {
++                if (self.last_cursor_change_time) |change_time| {
++                    if (change_time.durationTo(now).nanoseconds >= cursor_animation_duration_ns) {
++                        self.cursor_animation_active = false;
++                    }
++                } else {
++                    self.cursor_animation_active = false;
+                 }
+             }
+ 
