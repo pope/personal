@@ -15,6 +15,16 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion =
+          !config.boot.tmp.useTmpfs
+          && !(config.fileSystems ? "/tmp")
+          && (config.fileSystems."/".fsType or null) == "ext4";
+        message = "my.nixos.system enables boot.tmp.cleanOnBoot assuming a disk-backed ext4 root filesystem without a separate or tmpfs /tmp; reconsider boot.tmp settings for this host.";
+      }
+    ];
+
     nixpkgs = {
       overlays = [
         self.overlays.default
@@ -28,7 +38,10 @@ in
       };
     };
 
-    boot.kernelPackages = pkgs.linuxPackages_latest;
+    boot = {
+      kernelPackages = pkgs.linuxPackages_latest;
+      tmp.cleanOnBoot = true;
+    };
 
     # Select internationalisation properties.
     i18n = {
