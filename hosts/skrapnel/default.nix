@@ -32,6 +32,12 @@
     supportedFilesystems = [ "ntfs" ];
   };
 
+  documentation = {
+    nixos.enable = false;
+    doc.enable = false;
+    info.enable = false;
+  };
+
   networking = {
     hostName = "skrapnel"; # Define your hostname.
     firewall = {
